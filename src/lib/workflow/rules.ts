@@ -162,6 +162,16 @@ export function assertCanRequestChanges(stageKey: string, stages: StageDef[], st
   return { stage, comment: requireComment(comment) };
 }
 
+/** Mark requested changes as done: the stage goes back to review and must still be approved. */
+export function assertCanResolveChanges(stageKey: string, stages: StageDef[], state: StateMap): StageDef {
+  const stage = findStage(stages, stageKey);
+  assertActionable(stage, stages, state);
+  if (statusOf(state, stage.id) !== "CHANGES_REQUESTED") {
+    throw new WorkflowError(`${stage.name} has no open change request`, "NOT_ACTIONABLE");
+  }
+  return stage;
+}
+
 /** Valid "send back" targets from a stage: earlier active mandatory stages. */
 export function sendBackTargets(stageKey: string, stages: StageDef[]): StageDef[] {
   const from = stages.find((s) => s.key === stageKey);

@@ -2,14 +2,15 @@
  * POST /api/pages/:id/stages/:stageKey/check            { itemId, checked }
  * POST /api/pages/:id/stages/:stageKey/approve          { comment?, version? }
  * POST /api/pages/:id/stages/:stageKey/request-changes  { comment, version? }
+ * POST /api/pages/:id/stages/:stageKey/resolve-changes  { comment?, version? }
  * POST /api/pages/:id/stages/:stageKey/send-back        { toStageKey, comment, version? }
  * POST /api/pages/:id/stages/:stageKey/reopen           { comment }   (admin)
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { handle, notFound } from "@/lib/errors";
 import { requireActor } from "@/lib/session";
-import { approveSchema, checkSchema, reopenSchema, requestChangesSchema, sendBackSchema } from "@/lib/validation";
-import { approveStage, reopenStage, requestChanges, sendBack, setCheck } from "@/lib/workflow/service";
+import { approveSchema, checkSchema, reopenSchema, requestChangesSchema, resolveChangesSchema, sendBackSchema } from "@/lib/validation";
+import { approveStage, reopenStage, requestChanges, resolveChanges, sendBack, setCheck } from "@/lib/workflow/service";
 
 type Ctx = { params: Promise<{ id: string; stageKey: string; action: string }> };
 
@@ -27,6 +28,9 @@ export const POST = handle(async (req: NextRequest, { params }: Ctx) => {
       break;
     case "request-changes":
       await requestChanges(actor, { pageId, stageKey, ...requestChangesSchema.parse(body) });
+      break;
+    case "resolve-changes":
+      await resolveChanges(actor, { pageId, stageKey, ...resolveChangesSchema.parse(body) });
       break;
     case "send-back":
       await sendBack(actor, { pageId, stageKey, ...sendBackSchema.parse(body) });

@@ -26,6 +26,7 @@ export const createPageSchema = z.object({
 export const checkSchema = z.object({ itemId: z.string().min(1), checked: z.boolean() });
 export const approveSchema = z.object({ comment: z.string().max(2000).optional().nullable(), version: z.string().optional().nullable() });
 export const requestChangesSchema = z.object({ comment: z.string().trim().min(1, "Comment is required").max(2000), version: z.string().optional().nullable() });
+export const resolveChangesSchema = z.object({ comment: z.string().trim().max(2000).optional().nullable(), version: z.string().optional().nullable() });
 export const sendBackSchema = z.object({
   toStageKey: z.string().min(1),
   comment: z.string().trim().min(1, "Comment is required").max(2000),

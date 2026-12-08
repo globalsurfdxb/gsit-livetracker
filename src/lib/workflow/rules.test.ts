@@ -4,6 +4,7 @@ import {
   assertCanApprove,
   assertCanCheck,
   assertCanRequestChanges,
+  assertCanResolveChanges,
   currentStage,
   findGaps,
   isActionable,
@@ -153,6 +154,28 @@ describe("rule 5 — request changes", () => {
     const s = state(["mkt"], { seo: { status: "CHANGES_REQUESTED", checkedCount: 1 } });
     expect(statuses(s).seo).toBe("CHANGES_REQUESTED");
     expect(pageStatus(STAGES, s)).toEqual({ status: "CHANGES_REQUESTED", currentStageId: "s2" });
+  });
+});
+
+describe("mark changes done", () => {
+  it("puts a Changes requested stage back in review, keeping ticks; approval still required", () => {
+    const s = state(["mkt"], { seo: { status: "CHANGES_REQUESTED", checkedCount: 1 } });
+    const stage = assertCanResolveChanges("seo", STAGES, s);
+    s.get(stage.id)!.status = "PENDING";
+    for (const [id, st] of normalize(STAGES, s)) s.get(id)!.status = st;
+    expect(statuses(s).seo).toBe("IN_REVIEW");
+    expect(pageStatus(STAGES, s)).toEqual({ status: "IN_PROGRESS", currentStageId: "s2" });
+    expect(() => assertCanApprove("seo", STAGES, s)).toThrow(/must be ticked/);
+  });
+  it("goes back to Pending when nothing is ticked (e.g. after a send back)", () => {
+    const s = state(["mkt"], { seo: { status: "CHANGES_REQUESTED", checkedCount: 0 } });
+    s.get("s2")!.status = "PENDING";
+    for (const [id, st] of normalize(STAGES, s)) s.get(id)!.status = st;
+    expect(statuses(s).seo).toBe("PENDING");
+  });
+  it("is refused when there is no open change request", () => {
+    expect(() => assertCanResolveChanges("mkt", STAGES, state())).toThrow(/no open change request/);
+    expect(() => assertCanResolveChanges("seo", STAGES, state())).toThrow(/not open/);
   });
 });
 

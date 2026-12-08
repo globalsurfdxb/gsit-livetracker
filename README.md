@@ -120,6 +120,8 @@ permission and version → validate → write change + ActivityLog entry → re-
    time after that (also after the page is live-ready) and are not required for *Live-ready*.
 4. **Approve** requires every active checklist item to be ticked; records approver and time.
 5. **Request changes** requires a comment; the stage becomes `CHANGES_REQUESTED` and the page stays there.
+   When the changes are made, the stage owner (or an admin) clicks **Mark changes done** (comment optional): the stage
+   goes back to review with its ticks kept and still has to be approved.
 6. **Send back** from stage N to an earlier mandatory stage K (comment required): K → `CHANGES_REQUESTED` with ticks
    cleared, K+1 … N reset with ticks cleared (any later stage that was already approved — e.g. Ads — is reset too).
 7. **Page status**: `LIVE_READY` (all mandatory approved) · `CHANGES_REQUESTED` (current stage has changes) ·
@@ -171,6 +173,7 @@ All handlers validate input with Zod and check permissions on the server. Errors
 | `POST /api/pages/:id/stages/:stageKey/check` | `{ itemId, checked }` |
 | `POST /api/pages/:id/stages/:stageKey/approve` | `{ comment?, version? }` |
 | `POST /api/pages/:id/stages/:stageKey/request-changes` | `{ comment, version? }` |
+| `POST /api/pages/:id/stages/:stageKey/resolve-changes` | `{ comment?, version? }` |
 | `POST /api/pages/:id/stages/:stageKey/send-back` | `{ toStageKey, comment, version? }` |
 | `POST /api/pages/:id/stages/:stageKey/reopen` (admin) | `{ comment }` |
 | `DELETE /api/pages/:id/stages/:stageKey/comment` (admin) · `DELETE /api/activity/:id/comment` (admin) | — clears the comment text; the activity entry and approvals stay |

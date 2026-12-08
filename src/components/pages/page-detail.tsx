@@ -62,6 +62,7 @@ const ACTION_LABEL: Record<string, string> = {
   UNCHECK: "unticked",
   APPROVE: "approved",
   REQUEST_CHANGES: "requested changes",
+  RESOLVE_CHANGES: "marked changes as done",
   SEND_BACK: "sent back",
   REOPEN: "reopened",
   LINK_UPDATE: "updated links",
@@ -70,7 +71,7 @@ const ACTION_LABEL: Record<string, string> = {
 };
 
 /** Activity entries whose comment a person typed; only these can be deleted. */
-const COMMENT_ACTIONS = new Set(["APPROVE", "REQUEST_CHANGES", "SEND_BACK", "REOPEN"]);
+const COMMENT_ACTIONS = new Set(["APPROVE", "REQUEST_CHANGES", "RESOLVE_CHANGES", "SEND_BACK", "REOPEN"]);
 
 function DeleteCommentButton({ onDelete, disabled }: { onDelete: () => Promise<boolean>; disabled: boolean }) {
   return (
@@ -370,6 +371,23 @@ function StageCard({ pageId, stage, isAdmin }: { pageId: string; stage: StageCar
                 Comment <span className="font-normal text-muted-foreground">(required for request changes / send back)</span>
               </Label>
               <Textarea id={`c-${stage.key}`} rows={2} value={comment} onChange={(e) => setComment(e.target.value)} />
+              {stage.status === "CHANGES_REQUESTED" && (
+                <div className="flex flex-wrap items-center gap-2 rounded-md border border-st-changes/40 bg-st-changes/5 p-2">
+                  <span className="text-xs text-muted-foreground">Changes made? Clear the request and put the stage back in review.</span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="ml-auto"
+                    disabled={busy}
+                    onClick={async () => {
+                      if (await run(() => api(`${base}/resolve-changes`, "POST", { comment, version: stage.version }), "Changes marked as done"))
+                        setComment("");
+                    }}
+                  >
+                    Mark changes done
+                  </Button>
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-2">
                 <Button
                   disabled={busy || !allChecked}

@@ -15,6 +15,7 @@ import {
   assertCanApprove,
   assertCanCheck,
   assertCanRequestChanges,
+  assertCanResolveChanges,
   findGaps,
   normalize,
   pageStatus,
@@ -254,6 +255,26 @@ export async function requestChanges(
   }, TX_OPTIONS);
 }
 
+/**
+ * The requested changes have been made: CHANGES_REQUESTED → back to review (PENDING / IN_REVIEW by ticks,
+ * via normalisation). Ticks are kept; the stage must still be approved. Comment optional.
+ */
+export async function resolveChanges(
+  actor: WorkflowActor,
+  input: { pageId: string; stageKey: string; comment?: string | null; version?: string | null },
+) {
+  return prisma.$transaction(async (tx) => {
+    const { stages, stage, state, row } = await context(tx, input.pageId, input.stageKey);
+    assertMayAct(actor, stage.id, stage.name);
+    assertVersion(row.updatedAt, input.version);
+    assertCanResolveChanges(stage.key, stages, state);
+    const comment = input.comment?.trim() || null;
+    await tx.pageStage.update({ where: { id: row.id }, data: { status: "PENDING", lastComment: comment } });
+    await log(tx, { pageId: input.pageId, stageId: stage.id, userId: actor.id, action: "RESOLVE_CHANGES", comment });
+    await recompute(tx, [input.pageId], stages);
+  }, TX_OPTIONS);
+}
+
 async function applyPlan(tx: Tx, pageId: string, plan: ResetPlan) {
   const rows = await tx.pageStage.findMany({
     where: { pageId, stageId: { in: [plan.target.id, ...plan.resetStageIds] } },
@@ -317,7 +338,7 @@ export async function reopenStage(
 // ───────────────────────────── comments (admin) ─────────────────────────────
 
 /** Actions whose comment is text a person typed (other entries carry generated descriptions). */
-const USER_COMMENT_ACTIONS: ActivityAction[] = ["APPROVE", "REQUEST_CHANGES", "SEND_BACK", "REOPEN"];
+const USER_COMMENT_ACTIONS: ActivityAction[] = ["APPROVE", "REQUEST_CHANGES", "RESOLVE_CHANGES", "SEND_BACK", "REOPEN"];
 const SENT_BACK_PREFIX = /^Sent back to [^:]+: /;
 
 /**
