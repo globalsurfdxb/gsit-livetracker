@@ -9,6 +9,11 @@
       "name": "Marketing owner",
       "email": "mkt-owner@example.com"
     },
+    "content": {
+      "name": "Content writer",
+      "email": "content-owner@example.com",
+      "team": "Content"
+    },
     "seo": {
       "team": "SEO team",
       "name": "SEO owner",

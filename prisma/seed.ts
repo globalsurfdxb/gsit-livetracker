@@ -1,5 +1,5 @@
 /**
- * Seed: admin user, stage owners, the 7 approval stages and their draft checklists.
+ * Seed: admin user, stage owners, the 8 approval stages and their draft checklists.
  * Staff names and emails come from prisma/staff.local.json (git-ignored; copy prisma/staff.example.json).
  * Passwords come from SEED_ADMIN_PASSWORD / SEED_DEFAULT_PASSWORD in .env — there are no built-in defaults.
  * Idempotent — safe to re-run. Existing checklists are NOT overwritten once a stage has items,
@@ -27,7 +27,18 @@ const STAGES = [
     ],
   },
   {
-    key: "seo", name: "SEO", order: 2, isOptional: false,
+    key: "content", name: "Content writing", order: 2, isOptional: false,
+    items: [
+      "Page copy written to the approved brief",
+      "Tone matches the GS IT brand voice",
+      "Headings, CTAs and service names finalised",
+      "Facts, figures and claims verified",
+      "Spelling and grammar checked",
+      "No placeholder text",
+    ],
+  },
+  {
+    key: "seo", name: "SEO", order: 3, isOptional: false,
     items: [
       "Meta title and description set",
       "One H1 containing the focus keyword",
@@ -40,7 +51,7 @@ const STAGES = [
     ],
   },
   {
-    key: "tech", name: "Technical", order: 3, isOptional: false,
+    key: "tech", name: "Technical", order: 4, isOptional: false,
     items: [
       "Built to the approved design",
       "Responsive on desktop, tablet and mobile",
@@ -52,7 +63,7 @@ const STAGES = [
     ],
   },
   {
-    key: "qa", name: "QA", order: 4, isOptional: false,
+    key: "qa", name: "QA", order: 5, isOptional: false,
     items: [
       "Functional test passed",
       "Cross-browser: Chrome, Safari, Edge, Firefox",
@@ -63,15 +74,15 @@ const STAGES = [
     ],
   },
   {
-    key: "afsal", name: "Review", order: 5, isOptional: false,
+    key: "afsal", name: "Review", order: 6, isOptional: false,
     items: ["Page reviewed end to end", "Earlier comments resolved", "Approved for next stage"],
   },
   {
-    key: "ads", name: "Ads", order: 6, isOptional: true,
+    key: "ads", name: "Ads", order: 7, isOptional: true,
     items: ["Suitable as an ad landing page", "Conversion / ad tracking tags firing", "Ad copy matches the page offer"],
   },
   {
-    key: "gm", name: "Final approval", order: 7, isOptional: false,
+    key: "gm", name: "Final approval", order: 8, isOptional: false,
     items: ["Business messaging approved", "Ready to go live"],
   },
 ];

@@ -8,12 +8,13 @@ previous one is approved.
 | Order | Key     | Stage          | Owner          | Optional |
 |-------|---------|----------------|---------------|----------|
 | 1     | `mkt` | Marketing      | see staff file | No |
-| 2     | `seo` | SEO            | see staff file | No |
-| 3     | `tech` | Technical      | see staff file | No |
-| 4     | `qa` | QA             | see staff file | No |
-| 5     | `afsal` | Review         | see staff file | No |
-| 6     | `ads` | Ads            | see staff file | **Yes** |
-| 7     | `gm` | Final approval | see staff file | No |
+| 2     | `content` | Content writing | see staff file | No |
+| 3     | `seo` | SEO            | see staff file | No |
+| 4     | `tech` | Technical      | see staff file | No |
+| 5     | `qa` | QA             | see staff file | No |
+| 6     | `afsal` | Review         | see staff file | No |
+| 7     | `ads` | Ads            | see staff file | **Yes** |
+| 8     | `gm` | Final approval | see staff file | No |
 
 Stages, owners and checklists are editable in **Admin → Stages & checklists**.
 
@@ -44,7 +45,7 @@ and not in the repository — place it in the project root first (any `*.xlsx` t
 
 ```bash
 npm run db:deploy             # apply migrations (use npm run db:migrate while developing the schema)
-npm run db:seed               # admin, stage owners, viewer, 7 stages, draft checklists
+npm run db:seed               # admin, stage owners, viewer, 8 stages, draft checklists
 npm run import:menu -- ./GS_IT_Final_Menu.xlsx
 # or all three at once:  npm run setup
 ```
@@ -76,7 +77,7 @@ Staff names and emails are **not stored in the repository**. The seed reads them
 cp prisma/staff.example.json prisma/staff.local.json   # then fill in real names and emails
 ```
 
-The file maps each stage key (`mkt`, `seo`, `tech`, `qa`, `afsal`, `ads`, `gm`) to its owner (`name`, `email`,
+The file maps each stage key (`mkt`, `content`, `seo`, `tech`, `qa`, `afsal`, `ads`, `gm`) to its owner (`name`, `email`,
 `team` label shown on the stage) and optionally defines a read-only `viewer`. The admin account comes from
 `SEED_ADMIN_EMAIL`. Seeded users start with `SEED_DEFAULT_PASSWORD` (admin: `SEED_ADMIN_PASSWORD`); the seed refuses
 to run if either is missing. Accounts can also be created and assigned in **Admin → Users** at any time.
