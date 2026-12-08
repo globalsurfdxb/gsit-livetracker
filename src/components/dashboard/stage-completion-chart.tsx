@@ -26,7 +26,7 @@ export function StageCompletionChart({ data, total }: { data: Row[]; total: numb
           <YAxis
             type="category"
             dataKey="label"
-            width={110}
+            width={120}
             tick={{ fill: "var(--foreground)", fontSize: 12 }}
             axisLine={false}
             tickLine={false}
