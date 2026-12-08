@@ -69,6 +69,28 @@ const ACTION_LABEL: Record<string, string> = {
   PAGE_DELETE: "deleted a page",
 };
 
+/** Activity entries whose comment a person typed; only these can be deleted. */
+const COMMENT_ACTIONS = new Set(["APPROVE", "REQUEST_CHANGES", "SEND_BACK", "REOPEN"]);
+
+function DeleteCommentButton({ onDelete, disabled }: { onDelete: () => Promise<boolean>; disabled: boolean }) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-xs"
+      title="Delete comment"
+      aria-label="Delete comment"
+      className="shrink-0 text-muted-foreground hover:text-destructive"
+      disabled={disabled}
+      onClick={() => {
+        if (confirm("Delete this comment? The approval history entry stays; only the comment text is removed.")) void onDelete();
+      }}
+    >
+      <Trash2 />
+    </Button>
+  );
+}
+
 function useAction() {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -195,7 +217,17 @@ export function PageDetailView({
                         <span className="font-medium">{a.user}</span> {ACTION_LABEL[a.action] ?? a.action.toLowerCase()}
                         {a.stage && <span className="text-muted-foreground"> · {a.stage}</span>}
                       </p>
-                      {a.comment && <p className="text-xs text-muted-foreground whitespace-pre-line break-words">{a.comment}</p>}
+                      {a.comment && (
+                        <div className="group flex items-start gap-1">
+                          <p className="min-w-0 flex-1 text-xs text-muted-foreground whitespace-pre-line break-words">{a.comment}</p>
+                          {role === "ADMIN" && COMMENT_ACTIONS.has(a.action) && (
+                            <DeleteCommentButton
+                              disabled={busy}
+                              onDelete={() => run(() => api(`/api/activity/${a.id}/comment`, "DELETE"), "Comment deleted")}
+                            />
+                          )}
+                        </div>
+                      )}
                       <p className="text-xs text-muted-foreground">{formatDateTime(a.at)}</p>
                     </li>
                   ))}
@@ -278,7 +310,15 @@ function StageCard({ pageId, stage, isAdmin }: { pageId: string; stage: StageCar
                 stage.status === "CHANGES_REQUESTED" && "border-st-changes/40 bg-st-changes/5",
               )}
             >
-              <span className="mb-0.5 block text-xs text-muted-foreground">Latest comment</span>
+              <span className="mb-0.5 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                Latest comment
+                {isAdmin && (
+                  <DeleteCommentButton
+                    disabled={busy}
+                    onDelete={() => run(() => api(`${base}/comment`, "DELETE"), "Comment deleted")}
+                  />
+                )}
+              </span>
               {stage.lastComment}
             </div>
           )}

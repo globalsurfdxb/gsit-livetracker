@@ -314,6 +314,51 @@ export async function reopenStage(
   }, TX_OPTIONS);
 }
 
+// ───────────────────────────── comments (admin) ─────────────────────────────
+
+/** Actions whose comment is text a person typed (other entries carry generated descriptions). */
+const USER_COMMENT_ACTIONS: ActivityAction[] = ["APPROVE", "REQUEST_CHANGES", "SEND_BACK", "REOPEN"];
+const SENT_BACK_PREFIX = /^Sent back to [^:]+: /;
+
+/**
+ * Admin only: remove the text of a comment. The activity entry itself (who did what, when) stays, so the
+ * audit trail and the workflow state are untouched. A stage's "Latest comment" holding the same text is
+ * cleared too. Raw SQL leaves PageStage.updatedAt alone, so nobody's in-flight approval gets a 409.
+ */
+export async function deleteActivityComment(actor: WorkflowActor, activityId: string) {
+  if (actor.role !== "ADMIN") throw forbidden("Only admins can delete comments");
+  return prisma.$transaction(async (tx) => {
+    const entry = await tx.activityLog.findUnique({ where: { id: activityId } });
+    if (!entry?.pageId || !entry.comment || !USER_COMMENT_ACTIONS.includes(entry.action)) throw notFound("Comment not found");
+    await lockPage(tx, entry.pageId);
+    await tx.activityLog.update({ where: { id: entry.id }, data: { comment: null } });
+    const texts = [...new Set([entry.comment, entry.comment.replace(SENT_BACK_PREFIX, "")])];
+    await tx.$executeRaw`UPDATE "PageStage" SET "lastComment" = NULL
+      WHERE "pageId" = ${entry.pageId} AND "lastComment" = ANY(${texts}::text[])`;
+  }, TX_OPTIONS);
+}
+
+/** Admin only: clear a stage's "Latest comment" and the matching comment text in the activity timeline. */
+export async function deleteStageComment(actor: WorkflowActor, input: { pageId: string; stageKey: string }) {
+  if (actor.role !== "ADMIN") throw forbidden("Only admins can delete comments");
+  return prisma.$transaction(async (tx) => {
+    await lockPage(tx, input.pageId);
+    const row = await tx.pageStage.findFirst({
+      where: { pageId: input.pageId, stage: { key: input.stageKey } },
+      select: { id: true, lastComment: true },
+    });
+    if (!row?.lastComment) throw notFound("Comment not found");
+    const text = row.lastComment;
+    await tx.$executeRaw`UPDATE "PageStage" SET "lastComment" = NULL WHERE id = ${row.id}`;
+    const entries = await tx.activityLog.findMany({
+      where: { pageId: input.pageId, action: { in: USER_COMMENT_ACTIONS }, comment: { not: null } },
+      select: { id: true, comment: true },
+    });
+    const ids = entries.filter((e) => e.comment === text || e.comment!.replace(SENT_BACK_PREFIX, "") === text).map((e) => e.id);
+    if (ids.length) await tx.activityLog.updateMany({ where: { id: { in: ids } }, data: { comment: null } });
+  }, TX_OPTIONS);
+}
+
 // ───────────────────────────── structural changes (rule 9) ─────────────────────────────
 
 /**
