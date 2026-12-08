@@ -1,0 +1,494 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { ChevronDown, ExternalLink, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { StageBadge, StatusPill } from "@/components/status";
+import { api, ApiError } from "@/lib/api-client";
+import { formatDateTime, type PageStatusKey, type StageStatusKey } from "@/lib/labels";
+import { cn } from "@/lib/utils";
+import { selectCls } from "./pages-table";
+
+export interface StageCardData {
+  id: string;
+  key: string;
+  name: string;
+  team: string;
+  isOptional: boolean;
+  assignees: string[];
+  status: StageStatusKey;
+  actionable: boolean;
+  canAct: boolean;
+  version: string | null;
+  lastComment: string | null;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  items: { id: string; text: string; checked: boolean; by: string | null; at: string | null }[];
+  sendBackTargets: { key: string; name: string }[];
+}
+
+interface PageData {
+  id: string;
+  code: string;
+  title: string;
+  level: number;
+  status: PageStatusKey;
+  isCustom: boolean;
+  stagingUrl: string | null;
+  liveUrl: string | null;
+  oldUrl: string | null;
+  notes: string | null;
+  version: string;
+  children: { id: string; code: string; title: string; status: PageStatusKey }[];
+}
+
+interface ActivityItem {
+  id: string;
+  action: string;
+  comment: string | null;
+  user: string;
+  stage: string | null;
+  at: string;
+}
+
+const ACTION_LABEL: Record<string, string> = {
+  CHECK: "ticked",
+  UNCHECK: "unticked",
+  APPROVE: "approved",
+  REQUEST_CHANGES: "requested changes",
+  SEND_BACK: "sent back",
+  REOPEN: "reopened",
+  LINK_UPDATE: "updated links",
+  PAGE_CREATE: "created the page",
+  PAGE_DELETE: "deleted a page",
+};
+
+function useAction() {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [busy, setBusy] = useState(false);
+  async function run(fn: () => Promise<unknown>, success?: string) {
+    setBusy(true);
+    try {
+      await fn();
+      if (success) toast.success(success);
+      return true;
+    } catch (e) {
+      toast.error((e as Error).message);
+      if (e instanceof ApiError && e.status === 409) startTransition(() => router.refresh());
+      return false;
+    } finally {
+      setBusy(false);
+      startTransition(() => router.refresh());
+    }
+  }
+  return { run, busy: busy || pending };
+}
+
+export function PageDetailView({
+  page,
+  breadcrumb,
+  stages,
+  activity,
+  role,
+}: {
+  page: PageData;
+  breadcrumb: (string | { id: string; label: string })[];
+  stages: StageCardData[];
+  activity: ActivityItem[];
+  role: "ADMIN" | "MEMBER" | "VIEWER";
+}) {
+  const router = useRouter();
+  const { run, busy } = useAction();
+  const isViewer = role === "VIEWER";
+
+  return (
+    <div className="grid gap-6">
+      <div className="grid gap-2">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+          <Link href="/pages" className="hover:underline">Pages</Link>
+          {breadcrumb.map((b, i) => (
+            <span key={i} className="flex items-center gap-1">
+              <span aria-hidden>›</span>
+              {typeof b === "string" ? b : <Link href={`/pages/${b.id}`} className="hover:underline">{b.label}</Link>}
+            </span>
+          ))}
+        </nav>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            <span className="mr-2 font-mono text-base text-muted-foreground">{page.code}</span>
+            {page.title}
+          </h1>
+          <StatusPill status={page.status} />
+          {page.isCustom && <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">custom page</span>}
+          {page.isCustom && role === "ADMIN" && (
+            <Button
+              variant="destructive"
+              size="sm"
+              className="ml-auto"
+              disabled={busy}
+              onClick={async () => {
+                if (!confirm(`Delete custom page ${page.code} "${page.title}"? Its progress and history are removed.`)) return;
+                const ok = await run(() => api(`/api/pages/${page.id}`, "DELETE"), "Page deleted");
+                if (ok) router.push("/pages");
+              }}
+            >
+              <Trash2 /> Delete page
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="grid content-start gap-4 lg:col-span-2">
+          {stages.map((s) => (
+            <StageCard key={s.id} pageId={page.id} stage={s} isAdmin={role === "ADMIN"} />
+          ))}
+        </div>
+
+        <div className="grid content-start gap-4 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pb-2">
+          <LinksCard page={page} readOnly={isViewer} />
+          {page.children.length > 0 && (
+            <Card size="sm">
+              <CardHeader>
+                <CardTitle>Sub pages</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="grid gap-1">
+                  {page.children.map((c) => (
+                    <li key={c.id}>
+                      <Link href={`/pages/${c.id}`} className="flex items-center justify-between gap-2 rounded-md px-2 py-1 hover:bg-muted">
+                        <span className="min-w-0 truncate text-sm">
+                          <span className="mr-1.5 font-mono text-xs text-muted-foreground">{c.code}</span>
+                          {c.title}
+                        </span>
+                        <StatusPill status={c.status} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
+          <Card size="sm">
+            <CardHeader>
+              <CardTitle>Activity</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {activity.length ? (
+                <ol className="relative grid gap-3 border-l pl-4">
+                  {activity.map((a) => (
+                    <li key={a.id} className="relative">
+                      <span
+                        className={cn(
+                          "absolute -left-[21px] top-1.5 size-2.5 rounded-full border-2 border-background",
+                          a.action === "APPROVE" ? "bg-st-ready" : a.action === "REQUEST_CHANGES" || a.action === "SEND_BACK" ? "bg-st-changes" : "bg-st-idle",
+                        )}
+                      />
+                      <p className="text-sm">
+                        <span className="font-medium">{a.user}</span> {ACTION_LABEL[a.action] ?? a.action.toLowerCase()}
+                        {a.stage && <span className="text-muted-foreground"> · {a.stage}</span>}
+                      </p>
+                      {a.comment && <p className="text-xs text-muted-foreground whitespace-pre-line break-words">{a.comment}</p>}
+                      <p className="text-xs text-muted-foreground">{formatDateTime(a.at)}</p>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="text-sm text-muted-foreground">No activity yet.</p>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StageCard({ pageId, stage, isAdmin }: { pageId: string; stage: StageCardData; isAdmin: boolean }) {
+  const { run, busy } = useAction();
+  const editable = stage.actionable && stage.canAct;
+  const [open, setOpen] = useState(stage.actionable || stage.status === "CHANGES_REQUESTED");
+  const [items, setItems] = useState(stage.items);
+  const [comment, setComment] = useState("");
+  const [target, setTarget] = useState(stage.sendBackTargets.at(-1)?.key ?? "");
+  // Ticks still in flight survive a refresh that lands before their own request finishes.
+  const inFlight = useRef(new Map<string, boolean>());
+  useEffect(
+    () => setItems(stage.items.map((i) => (inFlight.current.has(i.id) ? { ...i, checked: inFlight.current.get(i.id)! } : i))),
+    [stage.items],
+  );
+
+  const checked = items.filter((i) => i.checked).length;
+  const allChecked = checked === items.length;
+  const base = `/api/pages/${pageId}/stages/${stage.key}`;
+
+  async function toggle(itemId: string, value: boolean) {
+    inFlight.current.set(itemId, value);
+    setItems((xs) => xs.map((x) => (x.id === itemId ? { ...x, checked: value } : x)));
+    const ok = await run(() => api(`${base}/check`, "POST", { itemId, checked: value }));
+    inFlight.current.delete(itemId);
+    if (!ok) setItems((xs) => xs.map((x) => (x.id === itemId ? { ...x, checked: !value } : x)));
+  }
+
+  return (
+    <Card size="sm" className={cn(stage.isOptional && "ring-dashed border border-dashed border-foreground/25 ring-0")}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 text-left"
+        aria-expanded={open}
+      >
+        <ChevronDown className={cn("size-4 shrink-0 transition-transform", !open && "-rotate-90")} />
+        <span className="font-medium">{stage.name}</span>
+        {stage.isOptional && <span className="text-xs text-muted-foreground">optional</span>}
+        <span className="text-xs text-muted-foreground">
+          {stage.team}
+          {stage.assignees.filter((a) => a !== stage.team).length > 0 &&
+            ` · ${stage.assignees.filter((a) => a !== stage.team).join(", ")}`}
+        </span>
+        <span className="ml-auto flex items-center gap-2">
+          {stage.items.length > 0 && stage.status !== "LOCKED" && stage.status !== "APPROVED" && (
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {checked}/{items.length}
+            </span>
+          )}
+          <StageBadge status={stage.status} />
+        </span>
+      </button>
+
+      {open && (
+        <CardContent className="grid gap-3 border-t pt-3">
+          {stage.status === "APPROVED" && (
+            <p className="text-xs text-muted-foreground">
+              Approved by {stage.approvedBy ?? "—"}
+              {stage.approvedAt && ` on ${formatDateTime(stage.approvedAt)}`}
+            </p>
+          )}
+          {stage.lastComment && (
+            <div
+              className={cn(
+                "rounded-md border px-3 py-2 text-sm whitespace-pre-line",
+                stage.status === "CHANGES_REQUESTED" && "border-st-changes/40 bg-st-changes/5",
+              )}
+            >
+              <span className="mb-0.5 block text-xs text-muted-foreground">Latest comment</span>
+              {stage.lastComment}
+            </div>
+          )}
+
+          {items.length > 0 ? (
+            <ul className="grid gap-1">
+              {items.map((i) => (
+                <li key={i.id}>
+                  <label
+                    className={cn(
+                      "flex items-start gap-2 rounded-md px-2 py-1.5 text-sm",
+                      editable ? "cursor-pointer hover:bg-muted" : "cursor-default",
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 size-4 shrink-0 accent-[var(--st-ready)]"
+                      checked={stage.status === "APPROVED" ? true : i.checked}
+                      disabled={!editable}
+                      onChange={(e) => toggle(i.id, e.target.checked)}
+                    />
+                    <span className="min-w-0">
+                      <span className={cn(!editable && "text-muted-foreground")}>{i.text}</span>
+                      {i.checked && i.by && (
+                        <span className="block text-xs text-muted-foreground">
+                          {i.by}
+                          {i.at && ` · ${formatDateTime(i.at)}`}
+                        </span>
+                      )}
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">No checklist items for this stage.</p>
+          )}
+
+          {stage.status === "LOCKED" && (
+            <p className="text-xs text-muted-foreground">Opens when the earlier mandatory stages are approved.</p>
+          )}
+          {stage.actionable && !stage.canAct && (
+            <p className="text-xs text-muted-foreground">Only the stage owner{isAdmin ? "" : " or an admin"} can act on this stage.</p>
+          )}
+
+          {editable && (
+            <div className="grid gap-2 rounded-md bg-muted/40 p-3">
+              <Label htmlFor={`c-${stage.key}`} className="text-xs">
+                Comment <span className="font-normal text-muted-foreground">(required for request changes / send back)</span>
+              </Label>
+              <Textarea id={`c-${stage.key}`} rows={2} value={comment} onChange={(e) => setComment(e.target.value)} />
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  disabled={busy || !allChecked}
+                  title={allChecked ? undefined : "Tick every checklist item first"}
+                  onClick={async () => {
+                    if (await run(() => api(`${base}/approve`, "POST", { comment, version: stage.version }), `${stage.name} approved`))
+                      setComment("");
+                  }}
+                >
+                  Approve
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={busy || !comment.trim()}
+                  onClick={async () => {
+                    if (await run(() => api(`${base}/request-changes`, "POST", { comment, version: stage.version }), "Changes requested"))
+                      setComment("");
+                  }}
+                >
+                  Request changes
+                </Button>
+                {stage.sendBackTargets.length > 0 && (
+                  <span className="flex items-center gap-1">
+                    <select aria-label="Send back to stage" className={selectCls} value={target} onChange={(e) => setTarget(e.target.value)}>
+                      {stage.sendBackTargets.map((t) => (
+                        <option key={t.key} value={t.key}>{t.name}</option>
+                      ))}
+                    </select>
+                    <Button
+                      variant="destructive"
+                      disabled={busy || !comment.trim() || !target}
+                      onClick={async () => {
+                        const name = stage.sendBackTargets.find((t) => t.key === target)?.name;
+                        if (!confirm(`Send this page back to ${name}? ${name} and every stage after it are reset.`)) return;
+                        if (
+                          await run(
+                            () => api(`${base}/send-back`, "POST", { toStageKey: target, comment, version: stage.version }),
+                            `Sent back to ${name}`,
+                          )
+                        )
+                          setComment("");
+                      }}
+                    >
+                      Send back
+                    </Button>
+                  </span>
+                )}
+              </div>
+              {!allChecked && <p className="text-xs text-muted-foreground">Approve unlocks when all {items.length} items are ticked.</p>}
+            </div>
+          )}
+
+          {isAdmin && stage.status === "APPROVED" && (
+            <ReopenForm onSubmit={(c) => run(() => api(`${base}/reopen`, "POST", { comment: c }), `${stage.name} reopened`)} busy={busy} />
+          )}
+        </CardContent>
+      )}
+    </Card>
+  );
+}
+
+function ReopenForm({ onSubmit, busy }: { onSubmit: (comment: string) => Promise<boolean>; busy: boolean }) {
+  const [show, setShow] = useState(false);
+  const [comment, setComment] = useState("");
+  if (!show)
+    return (
+      <button className="justify-self-start text-xs text-muted-foreground underline-offset-4 hover:underline" onClick={() => setShow(true)}>
+        Reopen this stage (admin)
+      </button>
+    );
+  return (
+    <div className="grid gap-2 rounded-md border p-3">
+      <Label className="text-xs">Reason for reopening — later stages with progress are reset</Label>
+      <Textarea rows={2} value={comment} onChange={(e) => setComment(e.target.value)} />
+      <div className="flex gap-2">
+        <Button size="sm" variant="destructive" disabled={busy || !comment.trim()} onClick={async () => (await onSubmit(comment)) && setShow(false)}>
+          Reopen
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => setShow(false)}>Cancel</Button>
+      </div>
+    </div>
+  );
+}
+
+function LinksCard({ page, readOnly }: { page: PageData; readOnly: boolean }) {
+  const { run, busy } = useAction();
+  const [form, setForm] = useState({
+    stagingUrl: page.stagingUrl ?? "",
+    liveUrl: page.liveUrl ?? "",
+    oldUrl: page.oldUrl ?? "",
+    notes: page.notes ?? "",
+  });
+  useEffect(
+    () => setForm({ stagingUrl: page.stagingUrl ?? "", liveUrl: page.liveUrl ?? "", oldUrl: page.oldUrl ?? "", notes: page.notes ?? "" }),
+    [page.stagingUrl, page.liveUrl, page.oldUrl, page.notes],
+  );
+  const dirty =
+    form.stagingUrl !== (page.stagingUrl ?? "") ||
+    form.liveUrl !== (page.liveUrl ?? "") ||
+    form.oldUrl !== (page.oldUrl ?? "") ||
+    form.notes !== (page.notes ?? "");
+  const fields = [
+    { key: "stagingUrl", label: "Staging URL" },
+    { key: "liveUrl", label: "Live URL" },
+    { key: "oldUrl", label: "Old URL (301 redirect from)" },
+  ] as const;
+
+  return (
+    <Card size="sm">
+      <CardHeader>
+        <CardTitle>Links</CardTitle>
+        <CardDescription>Staging and live links, plus the old URL that should 301-redirect here.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form
+          className="grid gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(() => api(`/api/pages/${page.id}`, "PATCH", { ...form, version: page.version }), "Links saved");
+          }}
+        >
+          {fields.map((f) => (
+            <div key={f.key} className="grid gap-1">
+              <Label htmlFor={f.key} className="text-xs">{f.label}</Label>
+              <div className="flex gap-1">
+                <Input
+                  id={f.key}
+                  type="url"
+                  placeholder="https://"
+                  value={form[f.key]}
+                  readOnly={readOnly}
+                  onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+                />
+                <a
+                  href={form[f.key] || undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-disabled={!form[f.key]}
+                  className={cn(
+                    "inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs hover:bg-muted",
+                    !form[f.key] && "pointer-events-none opacity-40",
+                  )}
+                >
+                  <ExternalLink className="size-3.5" /> Open
+                </a>
+              </div>
+            </div>
+          ))}
+          <div className="grid gap-1">
+            <Label htmlFor="notes" className="text-xs">Notes</Label>
+            <Textarea id="notes" rows={3} value={form.notes} readOnly={readOnly} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+          </div>
+          {!readOnly && (
+            <Button type="submit" disabled={busy || !dirty} className="justify-self-start">
+              Save links
+            </Button>
+          )}
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

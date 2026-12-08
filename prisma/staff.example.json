@@ -1,0 +1,43 @@
+{
+  "viewer": {
+    "name": "Read-only Viewer",
+    "email": "viewer@example.com"
+  },
+  "owners": {
+    "mkt": {
+      "team": "Marketing team",
+      "name": "Marketing owner",
+      "email": "mkt-owner@example.com"
+    },
+    "seo": {
+      "team": "SEO team",
+      "name": "SEO owner",
+      "email": "seo-owner@example.com"
+    },
+    "tech": {
+      "team": "Dev team",
+      "name": "Dev owner",
+      "email": "tech-owner@example.com"
+    },
+    "qa": {
+      "team": "QA team",
+      "name": "QA owner",
+      "email": "qa-owner@example.com"
+    },
+    "afsal": {
+      "team": "Review team",
+      "name": "Review owner",
+      "email": "review-owner@example.com"
+    },
+    "ads": {
+      "team": "Ads team",
+      "name": "Ads owner",
+      "email": "ads-owner@example.com"
+    },
+    "gm": {
+      "team": "Management",
+      "name": "Final approver owner",
+      "email": "gm-owner@example.com"
+    }
+  }
+}

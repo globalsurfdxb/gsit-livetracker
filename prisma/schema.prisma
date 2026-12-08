@@ -1,0 +1,200 @@
+// GS IT Website Go-Live Tracker — data model
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+  VIEWER
+}
+
+enum StageStatus {
+  LOCKED
+  PENDING
+  IN_REVIEW
+  CHANGES_REQUESTED
+  APPROVED
+}
+
+/// Derived from the stage chain by the workflow service and stored for fast dashboards.
+enum PageStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  CHANGES_REQUESTED
+  LIVE_READY
+}
+
+enum ActivityAction {
+  CHECK
+  UNCHECK
+  APPROVE
+  REQUEST_CHANGES
+  SEND_BACK
+  REOPEN
+  LINK_UPDATE
+  PAGE_CREATE
+  PAGE_DELETE
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(MEMBER)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  stageAssignments StageAssignee[]
+  approvals        PageStage[]      @relation("ApprovedBy")
+  checks           PageStageCheck[] @relation("CheckedBy")
+  activity         ActivityLog[]
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  order    Int       @default(0)
+  sections Section[]
+  pages    Page[]
+}
+
+model Section {
+  id         String   @id @default(cuid())
+  categoryId String
+  name       String
+  order      Int      @default(0)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  pages      Page[]
+
+  @@unique([categoryId, name])
+}
+
+model Page {
+  id             String      @id @default(cuid())
+  code           String      @unique
+  title          String
+  level          Int
+  parentId       String?
+  categoryId     String
+  sectionId      String?
+  sortOrder      Int         @default(0)
+  stagingUrl     String?
+  liveUrl        String?
+  /// Old URL to 301-redirect from
+  oldUrl         String?
+  notes          String?
+  isCustom       Boolean     @default(false)
+  /// Derived (workflow service): overall status and first mandatory stage not yet approved
+  status         PageStatus  @default(NOT_STARTED)
+  currentStageId String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  parent       Page?         @relation("PageTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children     Page[]        @relation("PageTree")
+  category     Category      @relation(fields: [categoryId], references: [id])
+  section      Section?      @relation(fields: [sectionId], references: [id])
+  currentStage Stage?        @relation("CurrentStage", fields: [currentStageId], references: [id], onDelete: SetNull)
+  stages       PageStage[]
+  activity     ActivityLog[]
+
+  @@index([categoryId])
+  @@index([status])
+  @@index([currentStageId])
+}
+
+model Stage {
+  id         String  @id @default(cuid())
+  key        String  @unique
+  name       String
+  team       String
+  order      Int
+  isOptional Boolean @default(false)
+  isActive   Boolean @default(true)
+
+  assignees      StageAssignee[]
+  checklistItems ChecklistItem[]
+  pageStages     PageStage[]
+  currentFor     Page[]          @relation("CurrentStage")
+  activity       ActivityLog[]
+}
+
+model StageAssignee {
+  stageId String
+  userId  String
+  stage   Stage  @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([stageId, userId])
+}
+
+model ChecklistItem {
+  id       String           @id @default(cuid())
+  stageId  String
+  text     String
+  order    Int              @default(0)
+  isActive Boolean          @default(true)
+  stage    Stage            @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  checks   PageStageCheck[]
+
+  @@index([stageId])
+}
+
+model PageStage {
+  id           String           @id @default(cuid())
+  pageId       String
+  stageId      String
+  status       StageStatus      @default(LOCKED)
+  lastComment  String?
+  approvedById String?
+  approvedAt   DateTime?
+  updatedAt    DateTime         @updatedAt
+  page         Page             @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  stage        Stage            @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  approvedBy   User?            @relation("ApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  checks       PageStageCheck[]
+
+  @@unique([pageId, stageId])
+  @@index([pageId])
+  @@index([stageId, status])
+}
+
+model PageStageCheck {
+  id              String        @id @default(cuid())
+  pageStageId     String
+  checklistItemId String
+  checked         Boolean       @default(false)
+  checkedById     String?
+  checkedAt       DateTime?
+  pageStage       PageStage     @relation(fields: [pageStageId], references: [id], onDelete: Cascade)
+  checklistItem   ChecklistItem @relation(fields: [checklistItemId], references: [id], onDelete: Cascade)
+  checkedBy       User?         @relation("CheckedBy", fields: [checkedById], references: [id], onDelete: SetNull)
+
+  @@unique([pageStageId, checklistItemId])
+}
+
+model ActivityLog {
+  id        String         @id @default(cuid())
+  /// Nullable so the PAGE_DELETE entry survives the page it describes
+  pageId    String?
+  stageId   String?
+  /// Null for system actions (e.g. auto-approval after a stage is added)
+  userId    String?
+  action    ActivityAction
+  comment   String?
+  createdAt DateTime       @default(now())
+  page      Page?          @relation(fields: [pageId], references: [id], onDelete: SetNull)
+  stage     Stage?         @relation(fields: [stageId], references: [id], onDelete: SetNull)
+  user      User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([pageId, createdAt])
+  @@index([createdAt])
+}
