@@ -28,6 +28,10 @@ export function toResponse(err: unknown): NextResponse {
     const msg = err.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; ");
     return NextResponse.json({ error: msg }, { status: 400 });
   }
+  // Unique constraint lost to a concurrent request (e.g. two users given the same email at once)
+  if ((err as { code?: string } | null)?.code === "P2002") {
+    return NextResponse.json({ error: "This value is already in use" }, { status: 409 });
+  }
   console.error(err);
   return NextResponse.json({ error: "Unexpected server error" }, { status: 500 });
 }

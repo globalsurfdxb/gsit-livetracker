@@ -57,7 +57,7 @@ export function UsersAdmin({ users, stages, selfId }: { users: UserRow[]; stages
 
   return (
     <div className="grid gap-6">
-      <PageHeader title="Users" description="Accounts, roles, stage assignments and password resets." />
+      <PageHeader title="Users" description="Accounts, names and emails, roles, stage assignments and password resets." />
 
       <div className="overflow-x-auto rounded-xl border bg-card shadow-xs">
         <table className="w-full text-sm">
@@ -100,6 +100,8 @@ function UserRowView({
 }) {
   const [editing, setEditing] = useState(false);
   const [stageIds, setStageIds] = useState(user.stageIds);
+  const [name, setName] = useState(user.name);
+  const [email, setEmail] = useState(user.email);
   const [password, setPassword] = useState("");
   const [lastReset, setLastReset] = useState<string | null>(null);
   const url = `/api/admin/users/${user.id}`;
@@ -137,12 +139,40 @@ function UserRowView({
           </label>
         </td>
         <td className="px-3 py-2 text-right">
-          <Button size="sm" variant="outline" onClick={() => setEditing((x) => !x)}>{editing ? "Close" : "Edit / reset password"}</Button>
+          <Button size="sm" variant="outline" onClick={() => setEditing((x) => !x)}>{editing ? "Close" : "Edit"}</Button>
         </td>
       </tr>
       {editing && (
         <tr className="bg-muted/30">
           <td colSpan={5} className="px-3 py-3">
+            <form
+              className="mb-4 grid gap-3 border-b pb-4 md:grid-cols-[1fr_1fr_auto] md:items-end"
+              onSubmit={(e) => {
+                e.preventDefault();
+                run(() => api(url, "PATCH", { name: name.trim(), email: email.trim() }), "Name and email saved");
+              }}
+            >
+              <div className="grid gap-1">
+                <Label className="text-xs" htmlFor={`name-${user.id}`}>Name</Label>
+                <Input id={`name-${user.id}`} value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={80} />
+              </div>
+              <div className="grid gap-1">
+                <Label className="text-xs" htmlFor={`email-${user.id}`}>Email (used to sign in)</Label>
+                <Input id={`email-${user.id}`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              </div>
+              <Button
+                size="sm"
+                type="submit"
+                disabled={disabled || name.trim().length < 2 || !email.trim() || (name.trim() === user.name && email.trim().toLowerCase() === user.email)}
+              >
+                Save name and email
+              </Button>
+              {email.trim().toLowerCase() !== user.email && (
+                <p className="text-xs text-muted-foreground md:col-span-3">
+                  After saving, {self ? "you" : "this user"} must sign in with the new email. The password does not change.
+                </p>
+              )}
+            </form>
             <div className="grid gap-3 md:grid-cols-2">
               <fieldset>
                 <legend className="mb-1 text-xs font-medium">Stage assignments</legend>

@@ -85,7 +85,9 @@ to run if either is missing. Accounts can also be created and assigned in **Admi
 
 - **Every user** can change their own password under **My account** (`/account`, click your name in the header).
   The current password is required; new passwords need at least 10 characters.
-- **Admins** can reset anyone's password in **Admin → Users → Edit / reset password**, then share it with the user.
+- **Admins** can reset anyone's password in **Admin → Users → Edit**, then share it with the user.
+- **Admins** can also change a user's name and sign-in email there. The password stays the same and the user signs in
+  with the new email; emails must be unique.
 - There is no emailed reset link yet; the login page tells users to ask an admin.
 
 ## Excel import
@@ -133,6 +135,8 @@ permission and version → validate → write change + ActivityLog entry → re-
     `updatedAt` the same way.
 
 Admins can also **reopen** an approved stage (comment required); later stages with progress are reset.
+Admins can **delete comments** (a stage’s latest comment or a comment in the activity timeline). Only the text is
+removed; the activity entry, approvals and stage statuses are unchanged.
 
 Stored statuses are kept equal to the effective ones after every write, and each page stores its derived
 `status` and `currentStageId`. The dashboard therefore reads aggregates with a single SQL statement
@@ -169,6 +173,7 @@ All handlers validate input with Zod and check permissions on the server. Errors
 | `POST /api/pages/:id/stages/:stageKey/request-changes` | `{ comment, version? }` |
 | `POST /api/pages/:id/stages/:stageKey/send-back` | `{ toStageKey, comment, version? }` |
 | `POST /api/pages/:id/stages/:stageKey/reopen` (admin) | `{ comment }` |
+| `DELETE /api/pages/:id/stages/:stageKey/comment` (admin) · `DELETE /api/activity/:id/comment` (admin) | — clears the comment text; the activity entry and approvals stay |
 | `GET /api/export.csv` · `GET /api/export.xlsx` | same filters as `/api/pages` |
 | `POST /api/import[?dryRun=1]` (admin) | multipart `file` (.xlsx) |
 | `GET/POST /api/admin/stages` · `PATCH /api/admin/stages/:id` · `POST /api/admin/stages/reorder` | see `src/lib/validation.ts` |

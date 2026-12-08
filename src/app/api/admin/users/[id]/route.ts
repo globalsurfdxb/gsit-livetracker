@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import bcrypt from "bcryptjs";
-import { forbidden, handle, notFound } from "@/lib/errors";
+import { conflict, forbidden, handle, notFound } from "@/lib/errors";
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { userUpdateSchema } from "@/lib/validation";
@@ -12,6 +12,10 @@ export const PATCH = handle(async (req: NextRequest, { params }: Ctx) => {
   const { id } = await params;
   const input = userUpdateSchema.parse(await req.json());
   if (!(await prisma.user.findUnique({ where: { id } }))) throw notFound("User not found");
+  if (input.email) {
+    const taken = await prisma.user.findUnique({ where: { email: input.email }, select: { id: true } });
+    if (taken && taken.id !== id) throw conflict("Another user already has this email");
+  }
   if (id === actor.id && (input.active === false || (input.role && input.role !== "ADMIN"))) {
     throw forbidden("You cannot deactivate or demote your own account");
   }
@@ -20,6 +24,7 @@ export const PATCH = handle(async (req: NextRequest, { params }: Ctx) => {
       where: { id },
       data: {
         name: input.name,
+        email: input.email,
         role: input.role,
         active: input.active,
         ...(input.password ? { passwordHash: await bcrypt.hash(input.password, 10) } : {}),
