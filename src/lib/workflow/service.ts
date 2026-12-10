@@ -24,6 +24,7 @@ import {
   type ResetPlan,
   type StageDef,
   type StateMap,
+  WorkflowError,
 } from "./rules";
 
 export interface WorkflowActor {
@@ -162,6 +163,13 @@ function assertMayAct(actor: WorkflowActor, stageId: string, stageName: string) 
   }
 }
 
+/** Both page URLs (staging and old) must be filled in before anyone works on a stage. */
+async function assertLinksReady(tx: Tx, pageId: string) {
+  const page = await tx.page.findUniqueOrThrow({ where: { id: pageId }, select: { stagingUrl: true, oldUrl: true } });
+  const missing = [!page.stagingUrl?.trim() && "Staging URL", !page.oldUrl?.trim() && "Old URL"].filter(Boolean);
+  if (missing.length) throw new WorkflowError(`Add the ${missing.join(" and ")} to this page first`, "LINKS_REQUIRED");
+}
+
 /** Rule 10: the caller passes the PageStage.updatedAt it last saw. */
 function assertVersion(current: Date, version: string | undefined | null) {
   if (version && new Date(version).getTime() !== current.getTime()) throw conflict();
@@ -183,6 +191,7 @@ export async function setCheck(
   return prisma.$transaction(async (tx) => {
     const { stages, stage, state, row } = await context(tx, input.pageId, input.stageKey);
     assertMayAct(actor, stage.id, stage.name);
+    await assertLinksReady(tx, input.pageId);
     assertCanCheck(stage.key, stages, state);
     const item = await tx.checklistItem.findFirst({ where: { id: input.itemId, stageId: stage.id, isActive: true } });
     if (!item) throw notFound("Checklist item not found on this stage");
@@ -228,6 +237,7 @@ export async function approveStage(
   return prisma.$transaction(async (tx) => {
     const { stages, stage, state, row } = await context(tx, input.pageId, input.stageKey);
     assertMayAct(actor, stage.id, stage.name);
+    await assertLinksReady(tx, input.pageId);
     assertVersion(row.updatedAt, input.version);
     assertCanApprove(stage.key, stages, state);
     const comment = input.comment?.trim() || null;
@@ -247,6 +257,7 @@ export async function requestChanges(
   return prisma.$transaction(async (tx) => {
     const { stages, stage, state, row } = await context(tx, input.pageId, input.stageKey);
     assertMayAct(actor, stage.id, stage.name);
+    await assertLinksReady(tx, input.pageId);
     assertVersion(row.updatedAt, input.version);
     const { comment } = assertCanRequestChanges(stage.key, stages, state, input.comment);
     await tx.pageStage.update({ where: { id: row.id }, data: { status: "CHANGES_REQUESTED", lastComment: comment } });
@@ -266,6 +277,7 @@ export async function resolveChanges(
   return prisma.$transaction(async (tx) => {
     const { stages, stage, state, row } = await context(tx, input.pageId, input.stageKey);
     assertMayAct(actor, stage.id, stage.name);
+    await assertLinksReady(tx, input.pageId);
     assertVersion(row.updatedAt, input.version);
     assertCanResolveChanges(stage.key, stages, state);
     const comment = input.comment?.trim() || null;
@@ -306,6 +318,7 @@ export async function sendBack(
   return prisma.$transaction(async (tx) => {
     const { stages, stage, state, row } = await context(tx, input.pageId, input.stageKey);
     assertMayAct(actor, stage.id, stage.name);
+    await assertLinksReady(tx, input.pageId);
     assertVersion(row.updatedAt, input.version);
     const plan = planSendBack(stage.key, input.toStageKey, stages, state, input.comment);
     await applyPlan(tx, input.pageId, plan);

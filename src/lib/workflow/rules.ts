@@ -39,7 +39,7 @@ export type StateMap = Map<string, StageState>;
 export class WorkflowError extends Error {
   constructor(
     message: string,
-    public readonly code: "NOT_ACTIONABLE" | "CHECKLIST_INCOMPLETE" | "INVALID_TARGET" | "COMMENT_REQUIRED" | "NOT_APPROVED",
+    public readonly code: "NOT_ACTIONABLE" | "CHECKLIST_INCOMPLETE" | "INVALID_TARGET" | "COMMENT_REQUIRED" | "NOT_APPROVED" | "LINKS_REQUIRED",
   ) {
     super(message);
     this.name = "WorkflowError";

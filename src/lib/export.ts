@@ -17,14 +17,14 @@ export async function exportRows(filters: PageListFilters) {
   const header = [
     "Code", "Title", "Level", "Category", "Section", "Status", "Waiting at",
     ...stages.map((s) => `${s.name}${s.isOptional ? " (optional)" : ""}`),
-    "Staging URL", "Live URL", "Old URL",
+    "Staging URL", "Old URL",
   ];
   const nameOf = new Map(stages.map((s) => [s.key, s.name]));
   const rows = pages.map((p) => [
     p.code, p.title, p.level, p.category, p.section, STATUS_LABEL[p.status],
     p.waitingAt.map((k) => nameOf.get(k)).join(", "),
     ...stages.map((s) => STATUS_LABEL[p.stages[s.key] ?? "LOCKED"]),
-    p.stagingUrl ?? "", p.liveUrl ?? "", p.oldUrl ?? "",
+    p.stagingUrl ?? "", p.oldUrl ?? "",
   ]);
   return { header, rows };
 }

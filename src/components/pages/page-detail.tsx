@@ -130,6 +130,7 @@ export function PageDetailView({
   const router = useRouter();
   const { run, busy } = useAction();
   const isViewer = role === "VIEWER";
+  const linksReady = Boolean(page.stagingUrl?.trim() && page.oldUrl?.trim());
 
   return (
     <div className="grid gap-6">
@@ -171,7 +172,7 @@ export function PageDetailView({
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="grid content-start gap-4 lg:col-span-2">
           {stages.map((s) => (
-            <StageCard key={s.id} pageId={page.id} stage={s} isAdmin={role === "ADMIN"} />
+            <StageCard key={s.id} pageId={page.id} stage={s} isAdmin={role === "ADMIN"} linksReady={linksReady} />
           ))}
         </div>
 
@@ -244,9 +245,20 @@ export function PageDetailView({
   );
 }
 
-function StageCard({ pageId, stage, isAdmin }: { pageId: string; stage: StageCardData; isAdmin: boolean }) {
+function StageCard({
+  pageId,
+  stage,
+  isAdmin,
+  linksReady,
+}: {
+  pageId: string;
+  stage: StageCardData;
+  isAdmin: boolean;
+  linksReady: boolean;
+}) {
   const { run, busy } = useAction();
-  const editable = stage.actionable && stage.canAct;
+  const blockedByLinks = stage.actionable && stage.canAct && !linksReady;
+  const editable = stage.actionable && stage.canAct && linksReady;
   const [open, setOpen] = useState(stage.actionable || stage.status === "CHANGES_REQUESTED");
   const [items, setItems] = useState(stage.items);
   const [comment, setComment] = useState("");
@@ -298,6 +310,11 @@ function StageCard({ pageId, stage, isAdmin }: { pageId: string; stage: StageCar
 
       {open && (
         <CardContent className="grid gap-3 border-t pt-3">
+          {blockedByLinks && (
+            <p className="rounded-md border border-st-changes/40 bg-st-changes/5 px-3 py-2 text-sm">
+              Add the Staging URL and Old URL in Links before working on this stage.
+            </p>
+          )}
           {stage.status === "APPROVED" && (
             <p className="text-xs text-muted-foreground">
               Approved by {stage.approvedBy ?? "—"}
@@ -476,22 +493,19 @@ function LinksCard({ page, readOnly }: { page: PageData; readOnly: boolean }) {
   const { run, busy } = useAction();
   const [form, setForm] = useState({
     stagingUrl: page.stagingUrl ?? "",
-    liveUrl: page.liveUrl ?? "",
     oldUrl: page.oldUrl ?? "",
     notes: page.notes ?? "",
   });
   useEffect(
-    () => setForm({ stagingUrl: page.stagingUrl ?? "", liveUrl: page.liveUrl ?? "", oldUrl: page.oldUrl ?? "", notes: page.notes ?? "" }),
-    [page.stagingUrl, page.liveUrl, page.oldUrl, page.notes],
+    () => setForm({ stagingUrl: page.stagingUrl ?? "", oldUrl: page.oldUrl ?? "", notes: page.notes ?? "" }),
+    [page.stagingUrl, page.oldUrl, page.notes],
   );
   const dirty =
     form.stagingUrl !== (page.stagingUrl ?? "") ||
-    form.liveUrl !== (page.liveUrl ?? "") ||
     form.oldUrl !== (page.oldUrl ?? "") ||
     form.notes !== (page.notes ?? "");
   const fields = [
     { key: "stagingUrl", label: "Staging URL" },
-    { key: "liveUrl", label: "Live URL" },
     { key: "oldUrl", label: "Old URL (301 redirect from)" },
   ] as const;
 
@@ -499,7 +513,7 @@ function LinksCard({ page, readOnly }: { page: PageData; readOnly: boolean }) {
     <Card size="sm">
       <CardHeader>
         <CardTitle>Links</CardTitle>
-        <CardDescription>Staging and live links, plus the old URL that should 301-redirect here.</CardDescription>
+        <CardDescription>Both URLs are required before any stage can be worked on.</CardDescription>
       </CardHeader>
       <CardContent>
         <form
@@ -511,13 +525,16 @@ function LinksCard({ page, readOnly }: { page: PageData; readOnly: boolean }) {
         >
           {fields.map((f) => (
             <div key={f.key} className="grid gap-1">
-              <Label htmlFor={f.key} className="text-xs">{f.label}</Label>
+              <Label htmlFor={f.key} className="text-xs">
+                {f.label} <span className="text-destructive" aria-hidden>*</span>
+              </Label>
               <div className="flex gap-1">
                 <Input
                   id={f.key}
                   type="url"
                   placeholder="https://"
                   value={form[f.key]}
+                  aria-invalid={!readOnly && !form[f.key].trim()}
                   readOnly={readOnly}
                   onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
                 />
