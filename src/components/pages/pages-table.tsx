@@ -193,7 +193,7 @@ export function PagesTable({
                       </td>
                     </tr>
                   )}
-                  <tr className="border-t hover:bg-muted/40">
+                  <tr className="border-t transition-colors hover:bg-muted/40">
                     <td className="px-3 py-2 font-mono text-xs text-muted-foreground whitespace-nowrap">{r.code}</td>
                     <td className="px-3 py-2">
                       <Link

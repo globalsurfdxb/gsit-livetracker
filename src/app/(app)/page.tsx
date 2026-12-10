@@ -60,7 +60,7 @@ export default async function DashboardPage() {
                 <Link
                   key={sg.key}
                   href={`/pages?status=${sg.key}`}
-                  className="group rounded-lg border px-3 py-2 transition-colors hover:border-primary/40 hover:bg-muted/50"
+                  className="group rounded-lg border px-3 py-2 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-muted/50 hover:shadow-sm"
                 >
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <span className={cn("inline-block size-2.5 rounded-sm", sg.cls)} aria-hidden />
@@ -92,7 +92,7 @@ export default async function DashboardPage() {
                   <Link
                     href={`/pages?stage=${s.key}`}
                     className={cn(
-                      "group flex h-full flex-col rounded-lg border bg-background/60 p-2.5 transition-colors hover:border-primary/40 hover:bg-muted/50",
+                      "group flex h-full flex-col rounded-lg border bg-background/60 p-2.5 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-muted/50 hover:shadow-sm",
                       s.isOptional && "border-dashed border-foreground/25",
                     )}
                   >
@@ -114,7 +114,7 @@ export default async function DashboardPage() {
             <li className="min-w-0">
               <Link
                 href="/pages?status=LIVE_READY"
-                className="flex h-full flex-col rounded-lg border border-st-ready/40 bg-st-ready/5 p-2.5 transition-colors hover:bg-st-ready/10"
+                className="flex h-full flex-col rounded-lg border border-st-ready/40 bg-st-ready/5 p-2.5 transition-all hover:-translate-y-0.5 hover:bg-st-ready/10 hover:shadow-sm"
               >
                 <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Finish</span>
                 <span className="mt-0.5 flex items-center gap-1 text-sm font-medium text-st-ready-text">
@@ -197,7 +197,7 @@ export default async function DashboardPage() {
                   <ul className="-mx-2 grid gap-0.5">
                     {queue.items.map((q) => (
                       <li key={q.id}>
-                        <Link href={`/pages/${q.page.id}`} className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 hover:bg-muted">
+                        <Link href={`/pages/${q.page.id}`} className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-muted">
                           <span className="min-w-0 truncate text-sm">
                             <span className="mr-1.5 font-mono text-xs text-muted-foreground">{q.page.code}</span>
                             {q.page.title}
@@ -234,7 +234,7 @@ export default async function DashboardPage() {
                 <ul className="-mx-2 grid gap-0.5">
                   {attention.map((a) => (
                     <li key={a.id}>
-                      <Link href={`/pages/${a.page.id}`} className="block rounded-md px-2 py-2 hover:bg-muted">
+                      <Link href={`/pages/${a.page.id}`} className="block rounded-md px-2 py-2 transition-colors hover:bg-muted">
                         <span className="flex items-start justify-between gap-2">
                           <span className="min-w-0 truncate text-sm font-medium">
                             <span className="mr-1.5 font-mono text-xs font-normal text-muted-foreground">{a.page.code}</span>

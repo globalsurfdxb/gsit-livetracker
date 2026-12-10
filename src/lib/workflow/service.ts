@@ -24,6 +24,7 @@ import {
   type ResetPlan,
   type StageDef,
   type StateMap,
+  waitingStageIds,
   WorkflowError,
 } from "./rules";
 
@@ -182,6 +183,61 @@ async function log(
   await tx.activityLog.create({ data: { ...data, stageId: data.stageId ?? null, comment: data.comment ?? null } });
 }
 
+// ───────────────────────────── notifications ─────────────────────────────
+
+interface NotifyEvent {
+  /** Stage the action was taken on, with what happened there (shown to that stage's people and admins). */
+  stage?: { id: string; name: string; verb: "requested changes on" };
+  comment?: string | null;
+  /** For send back / reopen: the newly opened stage's alert says who did it and why. */
+  reason?: "sent back" | "reopened";
+}
+
+/**
+ * Compare the page before and after an action and alert the people who now have something to do:
+ * owners of stages that just opened, a stage's people and admins on a change request, and admins when
+ * the page becomes ready to go live. The person who acted is never alerted about their own action.
+ */
+async function notifyAfter(tx: Tx, actor: WorkflowActor, pageId: string, stages: StageDef[], before: StateMap, event: NotifyEvent = {}) {
+  const { states } = await loadStates(tx, stages, [pageId]);
+  const after = states.get(pageId)!;
+  const wasWaiting = new Set(waitingStageIds(stages, before));
+  const opened = waitingStageIds(stages, after).filter((id) => !wasWaiting.has(id));
+  const becameLive = pageStatus(stages, before).status !== "LIVE_READY" && pageStatus(stages, after).status === "LIVE_READY";
+  if (!opened.length && !event.stage && !becameLive) return;
+
+  const [page, me, assignees, admins] = await Promise.all([
+    tx.page.findUniqueOrThrow({ where: { id: pageId }, select: { code: true, title: true } }),
+    tx.user.findUnique({ where: { id: actor.id }, select: { name: true } }),
+    tx.stageAssignee.findMany({
+      where: { stageId: { in: [...opened, ...(event.stage ? [event.stage.id] : [])] }, user: { active: true } },
+      select: { stageId: true, userId: true },
+    }),
+    tx.user.findMany({ where: { role: "ADMIN", active: true }, select: { id: true } }),
+  ]);
+  const who = me?.name ?? "Someone";
+  const label = `${page.code} ${page.title}`;
+  const comment = event.comment?.trim() || null;
+  const peopleOf = (stageId: string) => assignees.filter((a) => a.stageId === stageId).map((a) => a.userId);
+
+  const rows = new Map<string, { title: string; body: string | null }>();
+  const add = (userIds: string[], title: string, body: string | null) => {
+    for (const userId of userIds) if (userId !== actor.id && !rows.has(userId)) rows.set(userId, { title, body });
+  };
+  if (event.stage) add([...peopleOf(event.stage.id), ...admins.map((a) => a.id)], `${who} ${event.stage.verb} ${label} at ${event.stage.name}`, comment);
+  for (const id of opened) {
+    const name = stages.find((s) => s.id === id)?.name ?? "your stage";
+    const title =
+      event.reason === "sent back" ? `${who} sent ${label} back to ${name}`
+      : event.reason === "reopened" ? `${who} reopened ${label} at ${name}`
+      : `${label} is ready for ${name}`;
+    add(peopleOf(id), title, event.reason ? comment : null);
+  }
+  if (becameLive) add(admins.map((a) => a.id), `${label} is ready to go live`, null);
+  if (!rows.size) return;
+  await tx.notification.createMany({ data: [...rows].map(([userId, n]) => ({ userId, pageId, ...n })) });
+}
+
 // ───────────────────────────── actions ─────────────────────────────
 
 export async function setCheck(
@@ -247,6 +303,7 @@ export async function approveStage(
     });
     await log(tx, { pageId: input.pageId, stageId: stage.id, userId: actor.id, action: "APPROVE", comment });
     await recompute(tx, [input.pageId], stages);
+    await notifyAfter(tx, actor, input.pageId, stages, state);
   }, TX_OPTIONS);
 }
 
@@ -263,6 +320,10 @@ export async function requestChanges(
     await tx.pageStage.update({ where: { id: row.id }, data: { status: "CHANGES_REQUESTED", lastComment: comment } });
     await log(tx, { pageId: input.pageId, stageId: stage.id, userId: actor.id, action: "REQUEST_CHANGES", comment });
     await recompute(tx, [input.pageId], stages);
+    await notifyAfter(tx, actor, input.pageId, stages, state, {
+      stage: { id: stage.id, name: stage.name, verb: "requested changes on" },
+      comment,
+    });
   }, TX_OPTIONS);
 }
 
@@ -330,6 +391,7 @@ export async function sendBack(
       comment: `Sent back to ${plan.target.name}: ${plan.comment}`,
     });
     await recompute(tx, [input.pageId], stages);
+    await notifyAfter(tx, actor, input.pageId, stages, state, { reason: "sent back", comment: plan.comment });
   }, TX_OPTIONS);
 }
 
@@ -345,6 +407,7 @@ export async function reopenStage(
     await applyPlan(tx, input.pageId, plan);
     await log(tx, { pageId: input.pageId, stageId: stage.id, userId: actor.id, action: "REOPEN", comment: plan.comment });
     await recompute(tx, [input.pageId], stages);
+    await notifyAfter(tx, actor, input.pageId, stages, state, { reason: "reopened", comment: plan.comment });
   }, TX_OPTIONS);
 }
 

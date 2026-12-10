@@ -287,10 +287,10 @@ function StageCard({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 text-left"
+        className="-my-1 flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-3 py-1 text-left transition-colors hover:bg-muted/50"
         aria-expanded={open}
       >
-        <ChevronDown className={cn("size-4 shrink-0 transition-transform", !open && "-rotate-90")} />
+        <ChevronDown className={cn("size-4 shrink-0 transition-transform duration-200", !open && "-rotate-90")} />
         <span className="font-medium">{stage.name}</span>
         {stage.isOptional && <span className="text-xs text-muted-foreground">optional</span>}
         <span className="text-xs text-muted-foreground">
@@ -309,7 +309,7 @@ function StageCard({
       </button>
 
       {open && (
-        <CardContent className="grid gap-3 border-t pt-3">
+        <CardContent className="grid gap-3 border-t pt-3 animate-in fade-in-0 slide-in-from-top-1 duration-200">
           {blockedByLinks && (
             <p className="rounded-md border border-st-changes/40 bg-st-changes/5 px-3 py-2 text-sm">
               Add the Staging URL and Old URL in Links before working on this stage.
@@ -506,7 +506,7 @@ function LinksCard({ page, readOnly }: { page: PageData; readOnly: boolean }) {
     form.notes !== (page.notes ?? "");
   const fields = [
     { key: "stagingUrl", label: "Staging URL" },
-    { key: "oldUrl", label: "Old URL (301 redirect from)" },
+    { key: "oldUrl", label: "Old URL" },
   ] as const;
 
   return (

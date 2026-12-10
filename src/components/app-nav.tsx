@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
@@ -9,6 +9,16 @@ import { Button } from "@/components/ui/button";
 interface Item {
   href: string;
   label: string;
+}
+
+/** Thin animated bar under a nav link while its screen is loading. */
+function PendingBar() {
+  const { pending } = useLinkStatus();
+  return pending ? (
+    <span className="pointer-events-none absolute inset-x-3 bottom-0 h-0.5 overflow-hidden rounded-full" aria-hidden>
+      <span className="block h-full w-2/5 animate-[nav-progress_0.9s_ease-in-out_infinite] rounded-full bg-primary/70" />
+    </span>
+  ) : null;
 }
 
 export function AppNav({ items }: { items: Item[] }) {
@@ -31,6 +41,7 @@ export function AppNav({ items }: { items: Item[] }) {
             )}
           >
             {i.label}
+            <PendingBar />
           </Link>
         ))}
       </nav>
@@ -38,7 +49,7 @@ export function AppNav({ items }: { items: Item[] }) {
         {open ? <X /> : <Menu />}
       </Button>
       {open && (
-        <nav className="absolute inset-x-0 top-16 z-40 flex flex-col gap-1 border-b bg-card p-3 shadow-sm md:hidden" aria-label="Main">
+        <nav className="absolute inset-x-0 top-16 z-40 flex flex-col gap-1 border-b bg-card p-3 shadow-sm animate-in fade-in-0 slide-in-from-top-2 duration-200 md:hidden" aria-label="Main">
           {items.map((i) => (
             <Link
               key={i.href}

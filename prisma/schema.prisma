@@ -4,7 +4,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider  = "postgresql"
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
@@ -57,6 +57,7 @@ model User {
   approvals        PageStage[]      @relation("ApprovedBy")
   checks           PageStageCheck[] @relation("CheckedBy")
   activity         ActivityLog[]
+  notifications    Notification[]
 }
 
 model Category {
@@ -79,33 +80,34 @@ model Section {
 }
 
 model Page {
-  id             String      @id @default(cuid())
-  code           String      @unique
+  id             String     @id @default(cuid())
+  code           String     @unique
   title          String
   level          Int
   parentId       String?
   categoryId     String
   sectionId      String?
-  sortOrder      Int         @default(0)
+  sortOrder      Int        @default(0)
   stagingUrl     String?
   liveUrl        String?
   /// Old URL to 301-redirect from
   oldUrl         String?
   notes          String?
-  isCustom       Boolean     @default(false)
+  isCustom       Boolean    @default(false)
   /// Derived (workflow service): overall status and first mandatory stage not yet approved
-  status         PageStatus  @default(NOT_STARTED)
+  status         PageStatus @default(NOT_STARTED)
   currentStageId String?
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
 
-  parent       Page?         @relation("PageTree", fields: [parentId], references: [id], onDelete: Restrict)
-  children     Page[]        @relation("PageTree")
-  category     Category      @relation(fields: [categoryId], references: [id])
-  section      Section?      @relation(fields: [sectionId], references: [id])
-  currentStage Stage?        @relation("CurrentStage", fields: [currentStageId], references: [id], onDelete: SetNull)
-  stages       PageStage[]
-  activity     ActivityLog[]
+  parent        Page?          @relation("PageTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children      Page[]         @relation("PageTree")
+  category      Category       @relation(fields: [categoryId], references: [id])
+  section       Section?       @relation(fields: [sectionId], references: [id])
+  currentStage  Stage?         @relation("CurrentStage", fields: [currentStageId], references: [id], onDelete: SetNull)
+  stages        PageStage[]
+  activity      ActivityLog[]
+  notifications Notification[]
 
   @@index([categoryId])
   @@index([status])
@@ -198,4 +200,20 @@ model ActivityLog {
 
   @@index([pageId, createdAt])
   @@index([createdAt])
+}
+
+/// In-app alert for one user (stage ready for them, changes requested, page ready to go live).
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  pageId    String?
+  title     String
+  body      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  page      Page?     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([pageId])
 }
