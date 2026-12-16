@@ -14,7 +14,7 @@ export const POST = handle(async (req: NextRequest, { params }: Ctx) => {
   if (!(await prisma.stage.findUnique({ where: { id } }))) throw notFound("Stage not found");
   const item = await withRecompute(async (tx) => {
     const max = await tx.checklistItem.aggregate({ where: { stageId: id }, _max: { order: true } });
-    return tx.checklistItem.create({ data: { stageId: id, text: input.text, order: (max._max.order ?? 0) + 1 } });
+    return tx.checklistItem.create({ data: { stageId: id, text: input.text, section: input.section, detail: input.detail, order: (max._max.order ?? 0) + 1 } });
   });
   return NextResponse.json(item, { status: 201 });
 });

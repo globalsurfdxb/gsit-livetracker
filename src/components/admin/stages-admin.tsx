@@ -15,6 +15,8 @@ import { selectCls } from "@/components/pages/pages-table";
 interface Item {
   id: string;
   text: string;
+  section: string | null;
+  detail: string | null;
   isActive: boolean;
 }
 interface StageRow {
@@ -242,26 +244,53 @@ function ItemRow({
   onDown?: () => void;
 }) {
   const [text, setText] = useState(item.text);
+  const [section, setSection] = useState(item.section ?? "");
+  const [detail, setDetail] = useState(item.detail ?? "");
   useEffect(() => setText(item.text), [item.text]);
+  useEffect(() => setSection(item.section ?? ""), [item.section]);
+  useEffect(() => setDetail(item.detail ?? ""), [item.detail]);
   const url = `/api/admin/items/${item.id}`;
+  const saveOptional = (field: "section" | "detail", value: string) =>
+    value.trim() !== ((field === "section" ? item.section : item.detail) ?? "") &&
+    run(() => api(url, "PATCH", { [field]: value }), "Item saved");
   return (
-    <li className="flex items-center gap-1">
-      <Input
-        value={text}
-        aria-label="Checklist item text"
-        className={cn(!item.isActive && "line-through opacity-60")}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={() => text.trim() !== item.text && text.trim().length >= 2 && run(() => api(url, "PATCH", { text }), "Item saved")}
-      />
-      <Button size="icon-sm" variant="ghost" aria-label="Move item up" disabled={busy || !onUp} onClick={onUp}>
-        <ArrowUp />
-      </Button>
-      <Button size="icon-sm" variant="ghost" aria-label="Move item down" disabled={busy || !onDown} onClick={onDown}>
-        <ArrowDown />
-      </Button>
-      <Button size="xs" variant="ghost" disabled={busy} onClick={() => run(() => api(url, "PATCH", { isActive: !item.isActive }))}>
-        {item.isActive ? "Deactivate" : "Activate"}
-      </Button>
+    <li className="grid gap-1 rounded-md border p-1.5">
+      <div className="flex items-center gap-1">
+        <Input
+          value={text}
+          aria-label="Checklist item text"
+          className={cn(!item.isActive && "line-through opacity-60")}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={() => text.trim() !== item.text && text.trim().length >= 2 && run(() => api(url, "PATCH", { text }), "Item saved")}
+        />
+        <Button size="icon-sm" variant="ghost" aria-label="Move item up" disabled={busy || !onUp} onClick={onUp}>
+          <ArrowUp />
+        </Button>
+        <Button size="icon-sm" variant="ghost" aria-label="Move item down" disabled={busy || !onDown} onClick={onDown}>
+          <ArrowDown />
+        </Button>
+        <Button size="xs" variant="ghost" disabled={busy} onClick={() => run(() => api(url, "PATCH", { isActive: !item.isActive }))}>
+          {item.isActive ? "Deactivate" : "Activate"}
+        </Button>
+      </div>
+      <div className="grid gap-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <Input
+          value={section}
+          placeholder="Subtitle (optional)"
+          aria-label="Checklist item subtitle"
+          className="h-7 text-xs"
+          onChange={(e) => setSection(e.target.value)}
+          onBlur={() => saveOptional("section", section)}
+        />
+        <Input
+          value={detail}
+          placeholder="Detail: what to verify (optional)"
+          aria-label="Checklist item detail"
+          className="h-7 text-xs"
+          onChange={(e) => setDetail(e.target.value)}
+          onBlur={() => saveOptional("detail", detail)}
+        />
+      </div>
     </li>
   );
 }

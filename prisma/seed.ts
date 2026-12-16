@@ -11,6 +11,7 @@ import bcrypt from "bcryptjs";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { withStageReconcile } from "../src/lib/workflow/service";
+import { REVIEW_CHECKLIST, type ChecklistSeedItem } from "./review-checklist";
 
 const prisma = new PrismaClient();
 
@@ -75,7 +76,7 @@ const STAGES = [
   },
   {
     key: "afsal", name: "Review", order: 6, isOptional: false,
-    items: ["Page reviewed end to end", "Earlier comments resolved", "Approved for next stage"],
+    items: REVIEW_CHECKLIST,
   },
   {
     key: "ads", name: "Ads", order: 7, isOptional: true,
@@ -143,7 +144,13 @@ async function main() {
         });
       }
       if ((await tx.checklistItem.count({ where: { stageId: stage.id } })) === 0) {
-        await tx.checklistItem.createMany({ data: s.items.map((text, i) => ({ stageId: stage.id, text, order: i + 1 })) });
+        await tx.checklistItem.createMany({
+          data: (s.items as (string | ChecklistSeedItem)[]).map((it, i) => ({
+            stageId: stage.id,
+            ...(typeof it === "string" ? { text: it } : it),
+            order: i + 1,
+          })),
+        });
       }
     }
   });

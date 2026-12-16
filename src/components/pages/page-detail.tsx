@@ -29,7 +29,15 @@ export interface StageCardData {
   lastComment: string | null;
   approvedBy: string | null;
   approvedAt: string | null;
-  items: { id: string; text: string; checked: boolean; by: string | null; at: string | null }[];
+  items: {
+    id: string;
+    text: string;
+    section: string | null;
+    detail: string | null;
+    checked: boolean;
+    by: string | null;
+    at: string | null;
+  }[];
   sendBackTargets: { key: string; name: string }[];
 }
 
@@ -343,8 +351,13 @@ function StageCard({
 
           {items.length > 0 ? (
             <ul className="grid gap-1">
-              {items.map((i) => (
+              {items.map((i, idx) => (
                 <li key={i.id}>
+                  {i.section && i.section !== items[idx - 1]?.section && (
+                    <p className={cn("px-2 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase", idx > 0 && "mt-3")}>
+                      {i.section}
+                    </p>
+                  )}
                   <label
                     className={cn(
                       "flex items-start gap-2 rounded-md px-2 py-1.5 text-sm",
@@ -359,7 +372,8 @@ function StageCard({
                       onChange={(e) => toggle(i.id, e.target.checked)}
                     />
                     <span className="min-w-0">
-                      <span className={cn(!editable && "text-muted-foreground")}>{i.text}</span>
+                      <span className={cn("font-medium", !editable && "text-muted-foreground")}>{i.text}</span>
+                      {i.detail && <span className="block text-xs leading-relaxed text-muted-foreground">{i.detail}</span>}
                       {i.checked && i.by && (
                         <span className="block text-xs text-muted-foreground">
                           {i.by}

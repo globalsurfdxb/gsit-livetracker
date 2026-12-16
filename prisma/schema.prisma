@@ -143,6 +143,10 @@ model ChecklistItem {
   id       String           @id @default(cuid())
   stageId  String
   text     String
+  /// Optional subtitle that groups items within a stage's checklist
+  section  String?
+  /// Optional guidance shown under the item (what to verify)
+  detail   String?
   order    Int              @default(0)
   isActive Boolean          @default(true)
   stage    Stage            @relation(fields: [stageId], references: [id], onDelete: Cascade)

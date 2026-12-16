@@ -63,8 +63,19 @@ export const stageUpdateSchema = z.object({
 
 export const stageReorderSchema = z.object({ stageIds: z.array(z.string()).min(1), requireForExisting: z.boolean().default(false) });
 
-export const itemCreateSchema = z.object({ text: z.string().trim().min(2).max(300) });
-export const itemUpdateSchema = z.object({ text: z.string().trim().min(2).max(300).optional(), isActive: z.boolean().optional() });
+const optionalText = (max: number) =>
+  z.string().trim().max(max).nullable().optional().transform((v) => (v === undefined ? undefined : v || null));
+export const itemCreateSchema = z.object({
+  text: z.string().trim().min(2).max(300),
+  section: optionalText(120),
+  detail: optionalText(1000),
+});
+export const itemUpdateSchema = z.object({
+  text: z.string().trim().min(2).max(300).optional(),
+  section: optionalText(120),
+  detail: optionalText(1000),
+  isActive: z.boolean().optional(),
+});
 export const itemReorderSchema = z.object({ itemIds: z.array(z.string()).min(1) });
 
 /** Passwords set by people: no leading/trailing spaces (a common copy-paste error that makes sign-in fail). */

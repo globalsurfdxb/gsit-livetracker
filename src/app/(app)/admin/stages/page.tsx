@@ -25,7 +25,7 @@ export default async function StagesAdminPage() {
         isOptional: s.isOptional,
         isActive: s.isActive,
         assigneeIds: s.assignees.map((a) => a.userId),
-        items: s.checklistItems.map((i) => ({ id: i.id, text: i.text, isActive: i.isActive })),
+        items: s.checklistItems.map((i) => ({ id: i.id, text: i.text, section: i.section, detail: i.detail, isActive: i.isActive })),
       }))}
     />
   );

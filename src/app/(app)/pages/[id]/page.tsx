@@ -37,6 +37,8 @@ export default async function PageDetailPage({ params }: { params: Promise<{ id:
         return {
           id: i.id,
           text: i.text,
+          section: i.section,
+          detail: i.detail,
           checked: !!c?.checked,
           by: c?.checked ? (c.checkedBy?.name ?? null) : null,
           at: c?.checked && c.checkedAt ? c.checkedAt.toISOString() : null,
