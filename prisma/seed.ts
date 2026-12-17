@@ -1,5 +1,5 @@
 /**
- * Seed: admin user, stage owners, the 8 approval stages and their draft checklists.
+ * Seed: admin user, stage owners, the 9 approval stages and their draft checklists.
  * Staff names and emails come from prisma/staff.local.json (git-ignored; copy prisma/staff.example.json).
  * Passwords come from SEED_ADMIN_PASSWORD / SEED_DEFAULT_PASSWORD in .env — there are no built-in defaults.
  * Idempotent — safe to re-run. Existing checklists are NOT overwritten once a stage has items,
@@ -11,24 +11,24 @@ import bcrypt from "bcryptjs";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { withStageReconcile } from "../src/lib/workflow/service";
-import { QA_CHECKLIST, REVIEW_CHECKLIST, SEO_CHECKLIST, TECH_CHECKLIST, type ChecklistSeedItem } from "./checklists";
+import {
+  MKT_CHECKLIST,
+  MKT_SIGNOFF_CHECKLIST,
+  QA_CHECKLIST,
+  REVIEW_CHECKLIST,
+  SEO_CHECKLIST,
+  TECH_CHECKLIST,
+  type ChecklistSeedItem } from "./checklists";
 
 const prisma = new PrismaClient();
 
 const STAGES = [
   {
     key: "mkt", name: "Marketing", order: 1, isOptional: false,
-    items: [
-      "Content matches approved copy and brand voice",
-      "Headings, CTAs and service names are correct",
-      "Images and banners approved",
-      "Contact details are correct",
-      "No placeholder text",
-      "Spelling and grammar checked",
-    ],
+    items: MKT_CHECKLIST,
   },
   {
-    key: "content", name: "Content writing", order: 2, isOptional: false,
+    key: "content", name: "Content writing", order: 3, isOptional: false,
     items: [
       "Page copy written to the approved brief",
       "Tone matches the GS IT brand voice",
@@ -39,7 +39,7 @@ const STAGES = [
     ],
   },
   {
-    key: "seo", name: "SEO", order: 3, isOptional: false,
+    key: "seo", name: "SEO", order: 2, isOptional: false,
     items: SEO_CHECKLIST,
   },
   {
@@ -51,15 +51,19 @@ const STAGES = [
     items: QA_CHECKLIST,
   },
   {
-    key: "afsal", name: "Review", order: 6, isOptional: false,
+    key: "signoff", name: "Marketing sign-off", order: 6, isOptional: false,
+    items: MKT_SIGNOFF_CHECKLIST,
+  },
+  {
+    key: "afsal", name: "Review", order: 7, isOptional: false,
     items: REVIEW_CHECKLIST,
   },
   {
-    key: "ads", name: "Ads", order: 7, isOptional: true,
+    key: "ads", name: "Ads", order: 8, isOptional: true,
     items: ["Suitable as an ad landing page", "Conversion / ad tracking tags firing", "Ad copy matches the page offer"],
   },
   {
-    key: "gm", name: "Final approval", order: 8, isOptional: false,
+    key: "gm", name: "Final approval", order: 9, isOptional: false,
     items: ["Business messaging approved", "Ready to go live"],
   },
 ];

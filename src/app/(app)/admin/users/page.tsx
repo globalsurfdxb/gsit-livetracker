@@ -9,7 +9,7 @@ export default async function UsersAdminPage() {
   const [users, stages] = await Promise.all([
     prisma.user.findMany({
       orderBy: { createdAt: "asc" },
-      select: { id: true, name: true, email: true, role: true, active: true, stageAssignments: { select: { stageId: true } } },
+      select: { id: true, name: true, email: true, role: true, active: true, canManageContent: true, stageAssignments: { select: { stageId: true } } },
     }),
     prisma.stage.findMany({ where: { isActive: true }, orderBy: { order: "asc" }, select: { id: true, name: true, isActive: true } }),
   ]);

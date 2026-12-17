@@ -2,7 +2,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -271,6 +271,21 @@ function ItemRow({
         </Button>
         <Button size="xs" variant="ghost" disabled={busy} onClick={() => run(() => api(url, "PATCH", { isActive: !item.isActive }))}>
           {item.isActive ? "Deactivate" : "Activate"}
+        </Button>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label="Delete item"
+          title="Delete item"
+          className="text-muted-foreground hover:text-destructive"
+          disabled={busy}
+          onClick={() => {
+            if (confirm(`Delete "${item.text}"? Its ticks on every page are removed too. This cannot be undone.`)) {
+              void run(() => api(url, "DELETE"), "Item deleted");
+            }
+          }}
+        >
+          <Trash2 />
         </Button>
       </div>
       <div className="grid gap-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">

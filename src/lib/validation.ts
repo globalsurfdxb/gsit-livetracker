@@ -98,6 +98,7 @@ export const userUpdateSchema = z.object({
   email: z.string().trim().toLowerCase().email().optional(),
   role: z.enum(["ADMIN", "MEMBER", "VIEWER"]).optional(),
   active: z.boolean().optional(),
+  canManageContent: z.boolean().optional(),
   password: newPassword.optional(),
   stageIds: z.array(z.string()).optional(),
 });
@@ -110,3 +111,6 @@ export const changePasswordSchema = z
   })
   .refine((v) => v.newPassword === v.confirmPassword, { path: ["confirmPassword"], message: "Passwords do not match" })
   .refine((v) => v.newPassword !== v.currentPassword, { path: ["newPassword"], message: "Choose a password different from the current one" });
+
+export const categoryNameSchema = z.object({ name: z.string().trim().min(2, "Name is too short").max(80) });
+export const reorderIdsSchema = z.object({ ids: z.array(z.string().min(1)).min(1) });

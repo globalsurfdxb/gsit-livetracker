@@ -8,3 +8,10 @@ export async function adminPage() {
   if (actor.role !== "ADMIN") notFound();
   return actor;
 }
+
+/** Screens for admins and members allowed to manage pages and categories. */
+export async function contentManagerPage() {
+  const actor = await pageActor();
+  if (!actor.canManageContent) notFound();
+  return actor;
+}

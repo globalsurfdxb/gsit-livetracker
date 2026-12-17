@@ -16,3 +16,12 @@ export const PATCH = handle(async (req: NextRequest, { params }: Ctx) => {
   const item = await withRecompute((tx) => tx.checklistItem.update({ where: { id }, data: input }));
   return NextResponse.json(item);
 });
+
+/** Permanently delete an item and its ticks on every page. Stage progress is recalculated. */
+export const DELETE = handle(async (_req: NextRequest, { params }: Ctx) => {
+  await requireAdmin();
+  const { id } = await params;
+  if (!(await prisma.checklistItem.findUnique({ where: { id } }))) throw notFound("Checklist item not found");
+  await withRecompute((tx) => tx.checklistItem.delete({ where: { id } }));
+  return new NextResponse(null, { status: 204 });
+});

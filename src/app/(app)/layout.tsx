@@ -22,6 +22,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const items = [
     { href: "/", label: "Dashboard" },
     { href: "/pages", label: "Pages" },
+    ...(actor.canManageContent ? [{ href: "/categories", label: "Categories" }] : []),
     ...(actor.role === "ADMIN"
       ? [
           { href: "/admin/stages", label: "Stages" },

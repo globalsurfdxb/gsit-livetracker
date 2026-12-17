@@ -128,12 +128,14 @@ export function PageDetailView({
   stages,
   activity,
   role,
+  canDelete,
 }: {
   page: PageData;
   breadcrumb: (string | { id: string; label: string })[];
   stages: StageCardData[];
   activity: ActivityItem[];
   role: "ADMIN" | "MEMBER" | "VIEWER";
+  canDelete: boolean;
 }) {
   const router = useRouter();
   const { run, busy } = useAction();
@@ -159,20 +161,21 @@ export function PageDetailView({
           </h1>
           <StatusPill status={page.status} />
           {page.isCustom && <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">custom page</span>}
-          {page.isCustom && role === "ADMIN" && (
+          {canDelete && (
+            <span className="ml-auto" title={page.children.length ? "Delete the sub pages first" : undefined}>
             <Button
               variant="destructive"
               size="sm"
-              className="ml-auto"
-              disabled={busy}
+              disabled={busy || page.children.length > 0}
               onClick={async () => {
-                if (!confirm(`Delete custom page ${page.code} "${page.title}"? Its progress and history are removed.`)) return;
+                if (!confirm(`Delete page ${page.code} "${page.title}"? Its progress and history are removed. This cannot be undone.`)) return;
                 const ok = await run(() => api(`/api/pages/${page.id}`, "DELETE"), "Page deleted");
                 if (ok) router.push("/pages");
               }}
             >
               <Trash2 /> Delete page
             </Button>
+            </span>
           )}
         </div>
       </div>

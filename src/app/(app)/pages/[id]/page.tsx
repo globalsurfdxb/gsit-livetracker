@@ -83,6 +83,7 @@ export default async function PageDetailPage({ params }: { params: Promise<{ id:
         at: a.createdAt.toISOString(),
       }))}
       role={actor.role}
+      canDelete={actor.canManageContent}
     />
   );
 }

@@ -32,6 +32,8 @@ export interface WorkflowActor {
   id: string;
   role: "ADMIN" | "MEMBER" | "VIEWER";
   stageIds: string[];
+  /** May delete pages (admins, and members given the permission) */
+  canManageContent?: boolean;
 }
 
 const TX_OPTIONS = { timeout: 30_000, maxWait: 10_000 } as const;
@@ -611,14 +613,16 @@ export async function createCustomPage(
   }, TX_OPTIONS);
 }
 
-export async function deleteCustomPage(actor: WorkflowActor, pageId: string) {
-  if (actor.role !== "ADMIN") throw forbidden("Admin only");
+/** Delete a page with its progress, history links and alerts. Admins and members with the permission. */
+export async function deletePage(actor: WorkflowActor, pageId: string) {
+  if (actor.role !== "ADMIN" && !(actor.role === "MEMBER" && actor.canManageContent)) {
+    throw forbidden("You don't have permission to delete pages");
+  }
   return prisma.$transaction(async (tx) => {
     await lockPage(tx, pageId);
     const page = await tx.page.findUniqueOrThrow({ where: { id: pageId }, include: { _count: { select: { children: true } } } });
-    if (!page.isCustom) throw forbidden("Only pages added manually can be deleted; imported pages come from the Excel menu");
     if (page._count.children) throw forbidden("Delete the sub pages first");
-    await log(tx, { pageId: null, userId: actor.id, action: "PAGE_DELETE", comment: `Deleted custom page ${page.code} ${page.title}` });
+    await log(tx, { pageId: null, userId: actor.id, action: "PAGE_DELETE", comment: `Deleted page ${page.code} ${page.title}` });
     await tx.page.delete({ where: { id: pageId } });
   }, TX_OPTIONS);
 }

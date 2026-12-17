@@ -1,7 +1,7 @@
 # GS IT Website Go-Live Tracker
 
 Internal portal for tracking the go-live of the new **gs-it.ae** website. Each page moves through approval stages
-(Marketing → Content writing → SEO → Technical → QA → Review → Ads (optional) → Final approval) before it is ready to
+(Marketing → SEO → Content writing → Technical → QA → Marketing sign-off → Review → Ads (optional) → Final approval) before it is ready to
 go live.
 
 Live: https://gsit-livetracker.vercel.app

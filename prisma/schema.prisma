@@ -45,13 +45,15 @@ enum ActivityAction {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  name         String
-  email        String   @unique
-  passwordHash String
-  role         Role     @default(MEMBER)
-  active       Boolean  @default(true)
-  createdAt    DateTime @default(now())
+  id               String   @id @default(cuid())
+  name             String
+  email            String   @unique
+  passwordHash     String
+  role             Role     @default(MEMBER)
+  active           Boolean  @default(true)
+  /// Members with this can delete pages and manage categories (admins always can)
+  canManageContent Boolean  @default(false)
+  createdAt        DateTime @default(now())
 
   stageAssignments StageAssignee[]
   approvals        PageStage[]      @relation("ApprovedBy")

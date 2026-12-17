@@ -3,7 +3,7 @@ import { handle, notFound } from "@/lib/errors";
 import { requireActor } from "@/lib/session";
 import { getPageDetail } from "@/lib/queries/pages";
 import { pageLinksSchema } from "@/lib/validation";
-import { deleteCustomPage, updatePageLinks } from "@/lib/workflow/service";
+import { deletePage, updatePageLinks } from "@/lib/workflow/service";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -23,6 +23,6 @@ export const PATCH = handle(async (req: NextRequest, { params }: Ctx) => {
 
 export const DELETE = handle(async (_req: NextRequest, { params }: Ctx) => {
   const actor = await requireActor();
-  await deleteCustomPage(actor, (await params).id);
+  await deletePage(actor, (await params).id);
   return new NextResponse(null, { status: 204 });
 });

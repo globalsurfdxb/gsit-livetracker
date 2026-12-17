@@ -70,3 +70,29 @@ export const SEO_CHECKLIST: ChecklistSeedItem[] = [
   { text: "Analytics and baseline", detail: "Verify the production GA4 property and GTM container. Record existing rankings, organic landing-page traffic, enquiries, conversion rate and Core Web Vitals. Save search-result examples for priority terms." },
   { text: "Post-launch search monitoring", detail: "Submit the live sitemap to Google Search Console and Bing Webmaster Tools. Inspect priority URLs. Review indexing and unexpected 404s daily for two weeks, then weekly during the initial monitoring period." },
 ];
+
+/** Marketing stage (Vipin): page-level checks against the template. */
+export const MKT_CHECKLIST: ChecklistSeedItem[] = [
+  { text: "Hero banner", detail: "The banner title names the correct service, and the layout and image match the template." },
+  { text: "Call to action", detail: "The button wording is clear and the button opens the correct form or page." },
+  { text: "Related service cards", detail: "The cards are relevant to the page, link to the right pages, and have no empty or duplicate cards." },
+  { text: "Page flow and sections", detail: "The page follows the template order (banner → intro → sections → related services → enquiry), with no missing or pointless sections." },
+  { text: "Enquiry form", detail: "The form is present, its fields show correctly, and the submit button is visible and clickable." },
+];
+
+/** Marketing sign-off stage (Vipin), after QA and before Review: site-wide consistency, migration and launch checks. */
+export const MKT_SIGNOFF_CHECKLIST: ChecklistSeedItem[] = [
+  { text: "Banner and CTA uniformity", detail: "Compare banner layout, heading length, image placement and primary button across similar pages. Buttons offering the same action should use consistent wording and take customers to the expected destination." },
+  { text: "Website structure and service coverage", detail: "Compare the approved service list with the desktop and mobile menus. Confirm customers can find Managed IT, ICT Infrastructure, Cybersecurity, Cloud & AI, AV, ELV, and Products & Licensing under the correct categories." },
+  { text: "Page uniformity", detail: "Compare pages of the same type side by side. Check that service pages follow the approved structure for the banner, introduction, main sections, related services and enquiry. Check product and category pages against their own templates." },
+  { text: "Title and heading uniformity", detail: "Compare the menu label, breadcrumb, banner title and main heading. Confirm they identify the same service and use consistent terminology and capitalisation. Similar pages should follow a common naming style while clearly identifying their individual offerings." },
+  { text: "Section and design uniformity", detail: "Check recurring headings, cards, icons, spacing, colours, FAQs and Related Services against the approved design. Verify that each section included on a page serves a clear purpose." },
+  { text: "Customer journey", detail: "Starting from the homepage, find a service, understand the offer and reach the correct enquiry form. Repeat on mobile for a service buyer, a product buyer and an existing customer seeking support." },
+  { text: "Existing URL inventory", detail: "Combine the old-site crawl, sitemap, Search Console and GA4 landing pages. Include campaign pages, PDFs, brochures and images with backlinks. Mark each URL Keep, Redirect, Merge or Remove and flag those generating traffic or leads." },
+  { text: "Redirect and consolidation map", detail: "Record the exact destination for each changed URL. Review Synology series and use-case pages, Azure DR, Veeam Data Backup and Acronis Data Backup individually. Confirm each replacement covers the original topic and send the map to Ganesh." },
+  { text: "Discontinued partners", detail: "Check the removal of Avaya, Buffalo and ClearOne from current offerings, menus and partner listings. Map each retired URL to a relevant replacement or specify a 404/410 response where no replacement exists." },
+  { text: "Campaign and external-link continuity", detail: "Identify landing pages used in Google Ads, Google Business Profile, LinkedIn, directories, QR codes, email signatures and brochures. Test their destinations and assign updates for links GS IT controls." },
+  { text: "Content freeze", detail: "Agree when edits to the old site stop. Record any approved change after the freeze and update the new page, redirect map or campaign destination before launch." },
+  { text: "Go/no-go decision", detail: "Collect team sign-offs and Afzal’s findings. Confirm backup restoration, old-hosting availability, rollback ownership and team availability. Submit the readiness report to management and schedule launch early in the working week." },
+  { text: "Post-launch follow-up", detail: "Review traffic, leads and migration issues with Ganesh weekly for the first 4–6 weeks. Assign fixes for missed URLs and retain migration redirects for at least 12 months." },
+];

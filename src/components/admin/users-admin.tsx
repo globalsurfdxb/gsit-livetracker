@@ -20,6 +20,7 @@ interface UserRow {
   email: string;
   role: Role;
   active: boolean;
+  canManageContent: boolean;
   stageIds: string[];
 }
 interface StageOpt {
@@ -125,7 +126,12 @@ function UserRowView({
             ))}
           </select>
         </td>
-        <td className="px-3 py-2 text-xs">{user.stageIds.map((id) => stageName.get(id)).filter(Boolean).join(", ") || "—"}</td>
+        <td className="px-3 py-2 text-xs">
+          {user.stageIds.map((id) => stageName.get(id)).filter(Boolean).join(", ") || "—"}
+          {user.role === "MEMBER" && user.canManageContent && (
+            <span className="mt-0.5 block text-muted-foreground">Can delete pages and manage categories</span>
+          )}
+        </td>
         <td className="px-3 py-2">
           <label className="flex items-center gap-1.5 text-xs">
             <input
@@ -192,6 +198,26 @@ function UserRowView({
                 <Button size="sm" className="mt-2" disabled={disabled} onClick={() => run(() => api(url, "PATCH", { stageIds }), "Assignments saved")}>
                   Save assignments
                 </Button>
+                {user.role === "MEMBER" && (
+                  <label className="mt-4 flex items-start gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 size-4"
+                      checked={user.canManageContent}
+                      disabled={disabled}
+                      onChange={(e) =>
+                        run(
+                          () => api(url, "PATCH", { canManageContent: e.target.checked }),
+                          e.target.checked ? "Permission given" : "Permission removed",
+                        )
+                      }
+                    />
+                    <span>
+                      Can delete pages and manage categories
+                      <span className="block text-xs text-muted-foreground">Admins always can. Viewers never can.</span>
+                    </span>
+                  </label>
+                )}
               </fieldset>
               <form
                 className="grid content-start gap-1"

@@ -29,6 +29,11 @@
       "name": "QA owner",
       "email": "qa-owner@example.com"
     },
+    "signoff": {
+      "team": "Marketing team",
+      "name": "Marketing owner",
+      "email": "mkt-owner@example.com"
+    },
     "afsal": {
       "team": "Review team",
       "name": "Review owner",

@@ -27,6 +27,7 @@ export const PATCH = handle(async (req: NextRequest, { params }: Ctx) => {
         email: input.email,
         role: input.role,
         active: input.active,
+        canManageContent: input.canManageContent,
         ...(input.password ? { passwordHash: await bcrypt.hash(input.password, 10) } : {}),
       },
     });

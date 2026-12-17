@@ -12,6 +12,8 @@ export interface Actor {
   role: Role;
   /** Stage ids this user is assigned to */
   stageIds: string[];
+  /** May delete pages and manage categories (always true for admins) */
+  canManageContent: boolean;
 }
 
 /** Current user, re-read from the database so role / active changes apply immediately. */
@@ -30,6 +32,7 @@ export async function getActor(): Promise<Actor | null> {
     email: user.email,
     role: user.role,
     stageIds: user.stageAssignments.map((a) => a.stageId),
+    canManageContent: user.role === "ADMIN" || (user.role === "MEMBER" && user.canManageContent),
   };
 }
 
@@ -43,6 +46,13 @@ export async function requireActor(): Promise<Actor> {
 export async function requireAdmin(): Promise<Actor> {
   const actor = await requireActor();
   if (actor.role !== "ADMIN") throw forbidden("Admin only");
+  return actor;
+}
+
+/** For API handlers: admins, plus members given "delete pages and manage categories". */
+export async function requireContentManager(): Promise<Actor> {
+  const actor = await requireActor();
+  if (!actor.canManageContent) throw forbidden("You don't have permission to manage pages and categories");
   return actor;
 }
 
