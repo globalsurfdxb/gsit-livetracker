@@ -11,7 +11,7 @@ import bcrypt from "bcryptjs";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { withStageReconcile } from "../src/lib/workflow/service";
-import { REVIEW_CHECKLIST, type ChecklistSeedItem } from "./review-checklist";
+import { QA_CHECKLIST, REVIEW_CHECKLIST, SEO_CHECKLIST, TECH_CHECKLIST, type ChecklistSeedItem } from "./checklists";
 
 const prisma = new PrismaClient();
 
@@ -40,39 +40,15 @@ const STAGES = [
   },
   {
     key: "seo", name: "SEO", order: 3, isOptional: false,
-    items: [
-      "Meta title and description set",
-      "One H1 containing the focus keyword",
-      "Final URL slug confirmed",
-      "Alt text on all images",
-      "Internal links in place",
-      "Canonical tag and schema markup",
-      "301 redirect from old URL mapped",
-      "Page is indexable",
-    ],
+    items: SEO_CHECKLIST,
   },
   {
     key: "tech", name: "Technical", order: 4, isOptional: false,
-    items: [
-      "Built to the approved design",
-      "Responsive on desktop, tablet and mobile",
-      "Forms submit and notification emails arrive",
-      "No broken links",
-      "Images optimised and page speed acceptable",
-      "SSL valid with no mixed content",
-      "Analytics / GTM firing",
-    ],
+    items: TECH_CHECKLIST,
   },
   {
     key: "qa", name: "QA", order: 5, isOptional: false,
-    items: [
-      "Functional test passed",
-      "Cross-browser: Chrome, Safari, Edge, Firefox",
-      "Tested on real mobile devices",
-      "Form validation works",
-      "Content matches approved copy",
-      "All logged bugs closed",
-    ],
+    items: QA_CHECKLIST,
   },
   {
     key: "afsal", name: "Review", order: 6, isOptional: false,
