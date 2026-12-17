@@ -522,15 +522,16 @@ function LinksCard({ page, readOnly }: { page: PageData; readOnly: boolean }) {
     form.oldUrl !== (page.oldUrl ?? "") ||
     form.notes !== (page.notes ?? "");
   const fields = [
-    { key: "stagingUrl", label: "Staging URL" },
-    { key: "oldUrl", label: "Old URL" },
+    { key: "stagingUrl", label: "Staging URL", type: "url", placeholder: "https://", hint: null },
+    { key: "oldUrl", label: "Old URL", type: "text", placeholder: "https://  or  #", hint: "No old URL? Enter #" },
   ] as const;
+  const openable = (v: string) => /^https?:\/\//i.test(v.trim());
 
   return (
     <Card size="sm">
       <CardHeader>
         <CardTitle>Links</CardTitle>
-        <CardDescription>Both URLs are required before any stage can be worked on.</CardDescription>
+        <CardDescription>Both are required before any stage can be worked on. If the page has no old URL, enter #.</CardDescription>
       </CardHeader>
       <CardContent>
         <form
@@ -548,26 +549,27 @@ function LinksCard({ page, readOnly }: { page: PageData; readOnly: boolean }) {
               <div className="flex gap-1">
                 <Input
                   id={f.key}
-                  type="url"
-                  placeholder="https://"
+                  type={f.type}
+                  placeholder={f.placeholder}
                   value={form[f.key]}
                   aria-invalid={!readOnly && !form[f.key].trim()}
                   readOnly={readOnly}
                   onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
                 />
                 <a
-                  href={form[f.key] || undefined}
+                  href={openable(form[f.key]) ? form[f.key] : undefined}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-disabled={!form[f.key]}
+                  aria-disabled={!openable(form[f.key])}
                   className={cn(
                     "inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs hover:bg-muted",
-                    !form[f.key] && "pointer-events-none opacity-40",
+                    !openable(form[f.key]) && "pointer-events-none opacity-40",
                   )}
                 >
                   <ExternalLink className="size-3.5" /> Open
                 </a>
               </div>
+              {f.hint && !readOnly && <p className="text-xs text-muted-foreground">{f.hint}</p>}
             </div>
           ))}
           <div className="grid gap-1">

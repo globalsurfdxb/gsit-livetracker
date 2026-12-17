@@ -8,11 +8,20 @@ const url = z
   .nullable()
   .optional();
 
+/** Old URL: a full URL, or "#" when the page had no old URL. */
+const oldUrl = z
+  .string()
+  .trim()
+  .max(2000)
+  .refine((v) => v === "" || v === "#" || /^https?:\/\/\S+$/i.test(v), "Must be a full URL starting with http:// or https://, or # if there is no old URL")
+  .nullable()
+  .optional();
+
 export const pageLinksSchema = z.object({
   version: z.string().optional().nullable(),
   stagingUrl: url,
   liveUrl: url,
-  oldUrl: url,
+  oldUrl,
   notes: z.string().max(5000).nullable().optional(),
 });
 
